@@ -64,8 +64,7 @@ const toolbar = ref<IBladeToolbar[]>([
     disabled: computed(() => readonly.value || !form.isModified.value),
     async clickHandler() {
       await callParent("setBanner", banner.value.url);
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {

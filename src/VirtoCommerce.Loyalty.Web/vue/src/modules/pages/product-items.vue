@@ -44,12 +44,11 @@
           <template #body="{ data }">
             <div class="ly-items__name">
               <span>{{ data.productName }}</span>
-              <div
+              <VcStatus
                 v-if="!data.id"
-                class="tw-inline-flex"
+                variant="info"
+                >{{ $t("LOYALTY.ITEMS.NEW") }}</VcStatus
               >
-                <VcStatus variant="info">{{ $t("LOYALTY.ITEMS.NEW") }}</VcStatus>
-              </div>
             </div>
           </template>
         </VcColumn>

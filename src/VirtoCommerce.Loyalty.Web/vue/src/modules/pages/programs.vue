@@ -56,11 +56,9 @@
         mobile-role="status"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.isActive ? 'success' : 'info'">{{
-              $t(data.isActive ? "LOYALTY.STATUS.ACTIVE" : "LOYALTY.STATUS.INACTIVE")
-            }}</VcStatus>
-          </div>
+          <VcStatus :variant="data.isActive ? 'success' : 'info'">{{
+            $t(data.isActive ? "LOYALTY.STATUS.ACTIVE" : "LOYALTY.STATUS.INACTIVE")
+          }}</VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>

@@ -60,9 +60,7 @@
         mobile-role="status"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="missionStatusVariant(data.status)">{{ $t(missionStatusKey(data.status)) }}</VcStatus>
-          </div>
+          <VcStatus :variant="missionStatusVariant(data.status)">{{ $t(missionStatusKey(data.status)) }}</VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>
