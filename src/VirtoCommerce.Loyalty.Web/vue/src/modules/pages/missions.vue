@@ -161,11 +161,12 @@ watch([searchValue, filters], () => pagination.setPage(1));
 watch([sortExpression, searchValue, filters, () => pagination.skip], debounce(load, 300), { immediate: true });
 
 async function confirmDelete(list: LoyaltyMission[]) {
-  if (!(await showConfirmation(t("LOYALTY.MISSIONS.DELETE_CONFIRM", { count: list.length })))) return;
-  await closeChildren();
-  await remove(list.map((x) => x.id!));
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("LOYALTY.MISSIONS.DELETE_CONFIRM", { count: list.length })))) return;
+    await remove(list.map((x) => x.id!));
+    selection.value = [];
+    await load();
+  });
 }
 
 const rowActions = (item: LoyaltyMission) => [
