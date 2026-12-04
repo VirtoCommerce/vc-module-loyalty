@@ -164,8 +164,10 @@ async function save() {
   callParent("reload");
   // a created mission reopens by its id, so the URL (F5) and the next save address it
   if (created) {
-    await closeChildren(); // replaceWith replaces the active blade: the banner's, if it stays open
-    if (expanded.value) await replaceWith({ name: "LoyaltyMissionDetails", param: id.value });
+    // replaceWith replaces the active blade: the banner's, if it stays open
+    await closeChildren(async () => {
+      if (expanded.value) await replaceWith({ name: "LoyaltyMissionDetails", param: id.value });
+    });
   }
 }
 

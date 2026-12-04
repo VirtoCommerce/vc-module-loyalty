@@ -56,11 +56,9 @@
         mobile-role="status"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.isActive ? 'success' : 'info'">{{
-              $t(data.isActive ? "LOYALTY.STATUS.ACTIVE" : "LOYALTY.STATUS.INACTIVE")
-            }}</VcStatus>
-          </div>
+          <VcStatus :variant="data.isActive ? 'success' : 'info'">{{
+            $t(data.isActive ? "LOYALTY.STATUS.ACTIVE" : "LOYALTY.STATUS.INACTIVE")
+          }}</VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>
@@ -149,11 +147,12 @@ watch([searchValue, filters], () => pagination.setPage(1));
 watch([sortExpression, searchValue, filters, () => pagination.skip], debounce(load, 300), { immediate: true });
 
 async function confirmDelete(list: LoyaltyProgram[]) {
-  if (!(await showConfirmation(t("LOYALTY.PROGRAMS.DELETE_CONFIRM", { count: list.length })))) return;
-  await closeChildren();
-  await remove(list.map((x) => x.id!));
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("LOYALTY.PROGRAMS.DELETE_CONFIRM", { count: list.length })))) return;
+    await remove(list.map((x) => x.id!));
+    selection.value = [];
+    await load();
+  });
 }
 
 // the AngularJS row context menu: delete

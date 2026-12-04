@@ -26,11 +26,9 @@
         mobile-role="status"
       >
         <template #body="{ data }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="data.operationType === 'Redeemed' ? 'warning' : 'success'">{{
-              $t(data.operationType === "Redeemed" ? "LOYALTY.LOG.REDEEMED" : "LOYALTY.LOG.EARNED")
-            }}</VcStatus>
-          </div>
+          <VcStatus :variant="data.operationType === 'Redeemed' ? 'warning' : 'success'">{{
+            $t(data.operationType === "Redeemed" ? "LOYALTY.LOG.REDEEMED" : "LOYALTY.LOG.EARNED")
+          }}</VcStatus>
         </template>
       </VcColumn>
       <VcColumn

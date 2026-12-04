@@ -1,4 +1,4 @@
-import type { GlobalFilterConfig } from "@vc-shell/framework";
+import type { SearchBarField } from "@vc-shell/framework";
 import { computed, ref } from "vue";
 import { searchStores, type Option } from "./api";
 
@@ -8,12 +8,6 @@ import { searchStores, type Option } from "./api";
 export interface ListFilters {
   storeIds?: string[];
   onlyActive?: true;
-}
-
-interface FilterField {
-  id: string;
-  label: string;
-  filter: { multiple?: boolean; toggle?: boolean; options?: { value: string; label: string }[] };
 }
 
 const stores = ref<Option[]>([]);
@@ -26,7 +20,7 @@ const picked = (value: unknown) => {
 };
 
 // extra: the list's own fields, placed between the store and the toggle
-export function useListFilters(t: (key: string) => string, extra: () => FilterField[] = () => []) {
+export function useListFilters(t: (key: string) => string, extra: () => SearchBarField[] = () => []) {
   if (!storesLoaded) {
     storesLoaded = true;
     searchStores(undefined, 0, undefined, 100)
@@ -36,19 +30,15 @@ export function useListFilters(t: (key: string) => string, extra: () => FilterFi
 
   const filters = ref<ListFilters & Record<string, unknown>>({});
 
-  // VcDataTable types global-filters as GlobalFilterConfig[], which lacks the search bar's toggle field
-  const globalFilters = computed(
-    () =>
-      [
-        {
-          id: "storeIds",
-          label: t("LOYALTY.FILTER.STORES"),
-          filter: { multiple: true, options: stores.value.map((s) => ({ value: s.id, label: s.name })).sort(byLabel) },
-        },
-        ...extra(),
-        { id: "onlyActive", label: t("LOYALTY.FILTER.ONLY_ACTIVE"), filter: { toggle: true } },
-      ] as unknown as GlobalFilterConfig[],
-  );
+  const globalFilters = computed<SearchBarField[]>(() => [
+    {
+      id: "storeIds",
+      label: t("LOYALTY.FILTER.STORES"),
+      filter: { multiple: true, options: stores.value.map((s) => ({ value: s.id, label: s.name })).sort(byLabel) },
+    },
+    ...extra(),
+    { id: "onlyActive", label: t("LOYALTY.FILTER.ONLY_ACTIVE"), filter: { toggle: true } },
+  ]);
 
   function onFilter(event: { filters: Record<string, unknown> }) {
     const { storeIds, onlyActive, ...rest } = event.filters;
