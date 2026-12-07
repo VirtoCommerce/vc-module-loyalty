@@ -14,21 +14,21 @@ const saved = (blade?: { param?: unknown }) => !!blade?.param && usePermissions(
 
 registerExternalWidget({
   id: "LoyaltyBalance",
-  title: "Loyalty balance",
+  title: "LOYALTY.WIDGETS.BALANCE",
   component: markRaw(BalanceWidget),
   targetBlades: ["CustomerContactDetails", "CustomerOrganizationDetails"],
   isVisible: saved,
 });
 registerExternalWidget({
   id: "LoyaltyStoreSettings",
-  title: "Loyalty settings",
+  title: "LOYALTY.WIDGETS.SETTINGS",
   component: markRaw(StoreSettingsWidget),
   targetBlades: ["StoreDetails"],
   isVisible: saved,
 });
 registerExternalWidget({
   id: "LoyaltyProductFactors",
-  title: "Loyalty factors",
+  title: "LOYALTY.WIDGETS.LOYALTY_FACTORS",
   component: markRaw(ProductFactorsWidget),
   targetBlades: ["CatalogProductDetails"],
   isVisible: saved,
