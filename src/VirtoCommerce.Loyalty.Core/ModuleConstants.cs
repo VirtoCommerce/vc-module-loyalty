@@ -86,6 +86,70 @@ public static class ModuleConstants
         public const string PaymentMethod = "Payment Method";
     }
 
+    public static class LoyaltyTiers
+    {
+        public static class HolderTypes
+        {
+            public const string Organization = "Organization";
+            public const string Customer = "Customer";
+        }
+
+        public static class Metrics
+        {
+            /// <summary>Sum of order totals in the store currency (cancelled orders excluded).</summary>
+            public const string OrderTotal = "OrderTotal";
+            /// <summary>Number of orders (cancelled orders excluded).</summary>
+            public const string OrderCount = "OrderCount";
+            /// <summary>Loyalty points earned.</summary>
+            public const string PointsEarned = "PointsEarned";
+
+            public static readonly string[] All = [OrderTotal, OrderCount, PointsEarned];
+        }
+
+        public static class PeriodTypes
+        {
+            public const string RollingMonths = "RollingMonths";
+            public const string CalendarYear = "CalendarYear";
+            public const string SinceAssigned = "SinceAssigned";
+
+            public static readonly string[] All = [RollingMonths, CalendarYear, SinceAssigned];
+        }
+
+        public static class RuleOperators
+        {
+            public const string All = "All";
+            public const string Any = "Any";
+        }
+
+        public static class ChangeTypes
+        {
+            public const string Initial = "Initial";
+            public const string Upgrade = "Upgrade";
+            public const string Downgrade = "Downgrade";
+            public const string Retained = "Retained";
+            public const string GraceStarted = "GraceStarted";
+            public const string Manual = "Manual";
+            public const string Locked = "Locked";
+            public const string Unlocked = "Unlocked";
+        }
+
+        public static class Sources
+        {
+            public const string Auto = "Auto";
+            public const string Manual = "Manual";
+        }
+
+        public static class EvaluationModes
+        {
+            /// <summary>After an order: upgrades only.</summary>
+            public const string Realtime = "Realtime";
+            /// <summary>Recurring review: upgrades, retention review, grace and downgrades.</summary>
+            public const string Scheduled = "Scheduled";
+        }
+
+        public const string MemberGroupPrefix = "Loyalty-";
+    }
+
     public const string LoyaltyPaymentMethodGatewayCode = "LoyaltyPaymentMethod";
 
     public const string FallbackLoyaltyCurrencyCode = "XPT";
@@ -148,6 +212,33 @@ public static class ModuleConstants
                 AllowedValues = [LoyaltyBalanceCalculationModes.Customer, LoyaltyBalanceCalculationModes.Organization],
             };
 
+            public static SettingDescriptor TiersEnable { get; } = new()
+            {
+                Name = "Loyalty.Tiers.Enable",
+                GroupName = "Loyalty|Tiers",
+                ValueType = SettingValueType.Boolean,
+                DefaultValue = false,
+                IsPublic = true,
+            };
+
+            public static SettingDescriptor TiersReviewPeriodMonths { get; } = new()
+            {
+                Name = "Loyalty.Tiers.ReviewPeriodMonths",
+                GroupName = "Loyalty|Tiers",
+                ValueType = SettingValueType.Integer,
+                DefaultValue = 12,
+                IsPublic = true,
+            };
+
+            public static SettingDescriptor TiersGracePeriodDays { get; } = new()
+            {
+                Name = "Loyalty.Tiers.GracePeriodDays",
+                GroupName = "Loyalty|Tiers",
+                ValueType = SettingValueType.Integer,
+                DefaultValue = 30,
+                IsPublic = true,
+            };
+
             public static IEnumerable<SettingDescriptor> AllGeneralSettings
             {
                 get
@@ -158,6 +249,9 @@ public static class ModuleConstants
                     yield return DefaultProductMultiplyFactor;
                     yield return MissionsEnable;
                     yield return LoyaltyBalanceCalculationMode;
+                    yield return TiersEnable;
+                    yield return TiersReviewPeriodMonths;
+                    yield return TiersGracePeriodDays;
                 }
             }
         }
@@ -172,6 +266,9 @@ public static class ModuleConstants
                 yield return General.DefaultProductMultiplyFactor;
                 yield return General.MissionsEnable;
                 yield return General.LoyaltyBalanceCalculationMode;
+                yield return General.TiersEnable;
+                yield return General.TiersReviewPeriodMonths;
+                yield return General.TiersGracePeriodDays;
             }
         }
 

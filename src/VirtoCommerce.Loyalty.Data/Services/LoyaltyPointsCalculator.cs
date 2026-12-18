@@ -16,7 +16,8 @@ public class LoyaltyPointsCalculator(
     ICurrencyService currencyService,
     IStoreService storeService,
     IProductLoyaltyProgramService productLoyaltyService,
-    ILoyaltyProgramProductFactorSearchService factorSearchService)
+    ILoyaltyProgramProductFactorSearchService factorSearchService,
+    ILoyaltyTierEvaluationService tierEvaluationService)
     : ILoyaltyPointsCalculator
 {
     public async Task<LoyaltyPointsContext> ResolveAsync(string storeId, string userId, string language, string currencyCode, IList<string> productIds)
@@ -55,6 +56,17 @@ public class LoyaltyPointsCalculator(
             foreach (var factor in factors)
             {
                 factorByProductId[factor.ProductId] = factor.Factor;
+            }
+        }
+
+        // The holder's loyalty tier multiplies every factor.
+        var tierMultiplier = await tierEvaluationService.GetPointsMultiplierAsync(storeId, userId, organizationId: null);
+        if (tierMultiplier != 1m)
+        {
+            defaultFactor *= tierMultiplier;
+            foreach (var productId in factorByProductId.Keys.ToList())
+            {
+                factorByProductId[productId] *= tierMultiplier;
             }
         }
 

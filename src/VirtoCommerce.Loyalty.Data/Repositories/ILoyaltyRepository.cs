@@ -35,4 +35,16 @@ public interface ILoyaltyRepository : IRepository
     IQueryable<LoyaltyMissionTransactionEntity> LoyaltyMissionTransactions { get; }
 
     Task<IList<LoyaltyMissionTransactionEntity>> GetLoyaltyMissionTransactionsByIdsAsync(IList<string> ids, string responseGroup);
+
+    IQueryable<LoyaltyTierEntity> LoyaltyTiers { get; }
+
+    Task<IList<LoyaltyTierEntity>> GetLoyaltyTiersByIdsAsync(IList<string> ids, string responseGroup);
+
+    IQueryable<LoyaltyTierAssignmentEntity> LoyaltyTierAssignments { get; }
+
+    Task<IList<LoyaltyTierAssignmentEntity>> GetLoyaltyTierAssignmentsByIdsAsync(IList<string> ids, string responseGroup);
+
+    IQueryable<LoyaltyTierHistoryEntity> LoyaltyTierHistories { get; }
+
+    Task<IList<LoyaltyTierHistoryEntity>> GetLoyaltyTierHistoriesByIdsAsync(IList<string> ids, string responseGroup);
 }

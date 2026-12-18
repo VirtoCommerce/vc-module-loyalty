@@ -149,6 +149,17 @@ public class LoyaltyLogicService : ILoyaltyLogicService, IProductLoyaltyProgramS
         {
             context.UserGroups = await GetUserGroups(context.UserId);
         }
+
+        // An organization's customer groups (e.g. its loyalty tier group) apply to its members' orders,
+        // as they already do for promotions and price lists.
+        if (!context.OrganizationId.IsNullOrEmpty())
+        {
+            var organization = await _memberResolver.ResolveMemberByIdAsync(context.OrganizationId);
+            if (organization?.Groups?.Count > 0)
+            {
+                context.UserGroups = (context.UserGroups ?? []).Concat(organization.Groups).Distinct().ToArray();
+            }
+        }
     }
 
     private async Task PopulateLoyaltyProgramEvaluationContextByOrderAsync(string orderId, LoyaltyProgramEvaluationContext context)

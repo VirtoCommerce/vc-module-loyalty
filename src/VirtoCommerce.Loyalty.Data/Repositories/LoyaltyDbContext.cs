@@ -111,6 +111,42 @@ public class LoyaltyDbContext : DbContextBase
         modelBuilder.Entity<LoyaltyMissionTransactionEntity>().HasOne(x => x.MissionProgress).WithMany(x => x.Transactions)
             .HasForeignKey(x => x.MissionProgressId).OnDelete(DeleteBehavior.Cascade).IsRequired();
 
+        modelBuilder.Entity<LoyaltyTierEntity>().ToTable("LoyaltyTier").HasKey(x => x.Id);
+        modelBuilder.Entity<LoyaltyTierEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
+        modelBuilder.Entity<LoyaltyTierEntity>().Property(x => x.PointsMultiplier).HasColumnType("decimal").HasPrecision(18, 4);
+        modelBuilder.Entity<LoyaltyTierEntity>()
+            .HasIndex(x => new { x.StoreId, x.Code }).IsUnique()
+            .HasDatabaseName("IX_LoyaltyTier_StoreId_Code");
+
+        modelBuilder.Entity<LoyaltyTierLocalizedNameEntity>().ToEntityTable("LoyaltyTierLocalizedName");
+        modelBuilder.Entity<LoyaltyTierLocalizedNameEntity>().HasOne(x => x.ParentEntity).WithMany(x => x.LocalizedNames)
+            .HasForeignKey(x => x.ParentEntityId).OnDelete(DeleteBehavior.Cascade).IsRequired();
+        modelBuilder.Entity<LoyaltyTierLocalizedNameEntity>()
+            .HasIndex(x => new { x.LanguageCode, x.ParentEntityId }).IsUnique()
+            .HasDatabaseName("IX_LoyaltyTierLocalizedName_LanguageCode_ParentEntityId");
+
+        modelBuilder.Entity<LoyaltyTierLocalizedDescriptionEntity>().ToEntityTable("LoyaltyTierLocalizedDescription");
+        modelBuilder.Entity<LoyaltyTierLocalizedDescriptionEntity>().HasOne(x => x.ParentEntity).WithMany(x => x.LocalizedDescriptions)
+            .HasForeignKey(x => x.ParentEntityId).OnDelete(DeleteBehavior.Cascade).IsRequired();
+        modelBuilder.Entity<LoyaltyTierLocalizedDescriptionEntity>()
+            .HasIndex(x => new { x.LanguageCode, x.ParentEntityId }).IsUnique()
+            .HasDatabaseName("IX_LoyaltyTierLocalizedDescription_LanguageCode_ParentEntityId");
+
+        modelBuilder.Entity<LoyaltyTierAssignmentEntity>().ToTable("LoyaltyTierAssignment").HasKey(x => x.Id);
+        modelBuilder.Entity<LoyaltyTierAssignmentEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
+        // A tier that holders still hold cannot be deleted: the delete fails instead of silently dropping assignments.
+        modelBuilder.Entity<LoyaltyTierAssignmentEntity>().HasOne(x => x.Tier).WithMany()
+            .HasForeignKey(x => x.TierId).OnDelete(DeleteBehavior.Restrict).IsRequired();
+        modelBuilder.Entity<LoyaltyTierAssignmentEntity>()
+            .HasIndex(x => new { x.StoreId, x.HolderType, x.HolderId }).IsUnique()
+            .HasDatabaseName("IX_LoyaltyTierAssignment_StoreId_HolderType_HolderId");
+
+        modelBuilder.Entity<LoyaltyTierHistoryEntity>().ToTable("LoyaltyTierHistory").HasKey(x => x.Id);
+        modelBuilder.Entity<LoyaltyTierHistoryEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
+        modelBuilder.Entity<LoyaltyTierHistoryEntity>()
+            .HasIndex(x => new { x.StoreId, x.HolderType, x.HolderId, x.CreatedDate })
+            .HasDatabaseName("IX_LoyaltyTierHistory_StoreId_HolderType_HolderId_CreatedDate");
+
         switch (Database.ProviderName)
         {
             case "Pomelo.EntityFrameworkCore.MySql":
