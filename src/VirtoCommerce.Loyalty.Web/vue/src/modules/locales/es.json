@@ -2,7 +2,9 @@
   "LOYALTY": {
     "MENU": {
       "PROGRAMS": "Programas de fidelidad",
-      "MISSIONS": "Misiones de fidelidad"
+      "MISSIONS": "Misiones de fidelidad",
+      "TIERS": "Niveles de lealtad",
+      "CUSTOMER_TIERS": "Niveles de clientes"
     },
     "ACTIONS": {
       "ADD": "Agregar",
@@ -133,7 +135,8 @@
       "SETTINGS": "Configuración de fidelidad",
       "PRODUCT_FACTORS": "Factores de producto",
       "LOYALTY_FACTORS": "Loyalty factors",
-      "BANNER": "Banner"
+      "BANNER": "Banner",
+      "TIER_MEMBERS": "Miembros del nivel"
     },
     "EXPRESSIONS": {
       "ADD": "Agregar",
@@ -211,6 +214,105 @@
         "GOAL_REQUIRED": "Su misión debe tener exactamente un objetivo: valor del pedido, número de pedidos o basado en SKU",
         "GOAL_SINGLE": "Su misión debe tener solo un objetivo",
         "GOAL_CURRENCY": "Debe seleccionar una moneda para el objetivo de valor del pedido"
+      }
+    },
+    "TIERS": {
+      "EMPTY": "No hay niveles de lealtad",
+      "TITLE": "Nivel de lealtad",
+      "NEW_TITLE": "Nuevo nivel de lealtad",
+      "NAME_PLACEHOLDER": "p. ej. Oro",
+      "CODE_PLACEHOLDER": "p. ej. Oro",
+      "CLOSE_CONFIRM": "El nivel fue modificado. ¿Cerrar sin guardar?",
+      "DELETE_CONFIRM": "¿Eliminar el nivel seleccionado? | ¿Eliminar {count} niveles?",
+      "LEVEL_HINT": "1 es el nivel más bajo",
+      "MULTIPLIER_HINT": "Multiplica los puntos ganados en este nivel",
+      "MEMBER_GROUP_HINT": "Grupo de clientes asignado mientras se está en este nivel; promociones y listas de precios pueden usarlo",
+      "MANUAL_ONLY_HINT": "Un nivel manual se asigna a mano desde Niveles de clientes; la evaluación nunca lo asigna ni lo retira.",
+      "ENTRY_RULES": "Reglas de entrada",
+      "ENTRY_EMPTY": "Sin reglas: todos califican para este nivel.",
+      "RETENTION_RULES": "Reglas de permanencia",
+      "RETENTION_EMPTY": "Sin reglas: en la fecha de revisión se revisan las reglas de entrada.",
+      "ASSIGNMENTS_EMPTY": "Ningún cliente tiene nivel en esta tienda",
+      "HOLDER_TITLE": "Titular del nivel",
+      "CURRENT_TIER": "Nivel actual",
+      "NO_TIER": "Sin nivel",
+      "NEXT_TIER": "Progreso hacia {name}",
+      "RETENTION": "Permanencia en la fecha de revisión",
+      "HISTORY": "Historial",
+      "HISTORY_EMPTY": "Sin cambios de nivel",
+      "LOCKED": "Bloqueado",
+      "LOCKED_ONLY": "Solo bloqueados",
+      "IN_GRACE": "Periodo de gracia",
+      "AT_RISK": "En riesgo",
+      "SOURCE_AUTO": "Automático",
+      "SOURCE_MANUAL": "Manual",
+      "ASSIGN": "Asignar nivel",
+      "LOCK": "Bloquear nivel",
+      "UNLOCK": "Desbloquear nivel",
+      "LOCK_AFTER_ASSIGN": "Bloquear el nivel para que la evaluación no lo cambie",
+      "REASON_PLACEHOLDER": "Motivo del cambio",
+      "FIELDS": {
+        "CODE": "Código",
+        "LEVEL": "Nivel",
+        "COLOR": "Color",
+        "ICON_URL": "URL del icono",
+        "MULTIPLIER": "Multiplicador de puntos",
+        "MEMBER_GROUP": "Grupo de clientes",
+        "MANUAL_ONLY": "Solo manual",
+        "HOLDER": "Cliente",
+        "ORGANIZATION": "Organización",
+        "CUSTOMER": "Cliente",
+        "TIER": "Nivel",
+        "ASSIGNED": "Desde",
+        "REVIEW_DATE": "Fecha de revisión",
+        "GRACE_UNTIL": "Gracia hasta",
+        "CHANGE": "Cambio",
+        "REASON": "Motivo",
+        "BY": "Por",
+        "METRICS": "Medido"
+      },
+      "RULES": {
+        "OPERATOR": "El titular debe cumplir",
+        "OPERATORS": {
+          "ALL": "Todas las reglas",
+          "ANY": "Alguna regla"
+        },
+        "PERIOD": "Medido en",
+        "PERIODS": {
+          "ROLLINGMONTHS": "Últimos N meses",
+          "CALENDARYEAR": "Este año calendario",
+          "SINCEASSIGNED": "Desde que se alcanzó el nivel"
+        },
+        "MONTHS": "Meses",
+        "METRIC": "Métrica",
+        "AT_LEAST": "Al menos",
+        "ADD": "Agregar regla"
+      },
+      "METRICS": {
+        "ORDERTOTAL": "Total de pedidos",
+        "ORDERCOUNT": "Pedidos",
+        "POINTSEARNED": "Puntos ganados"
+      },
+      "CHANGE_TYPES": {
+        "INITIAL": "Alcanzado",
+        "UPGRADE": "Ascenso",
+        "DOWNGRADE": "Descenso",
+        "RETAINED": "Mantenido",
+        "GRACESTARTED": "Inicio de gracia",
+        "MANUAL": "Asignado a mano",
+        "LOCKED": "Bloqueado",
+        "UNLOCKED": "Desbloqueado",
+        "": "Sin cambio"
+      },
+      "EVALUATION": {
+        "TITLE": "Evaluación de niveles",
+        "DRY_RUN_TITLE": "Evaluación de niveles (simulación)",
+        "DRY_RUN": "Simulación",
+        "RUN": "Ejecutar evaluación",
+        "RUN_CONFIRM": "¿Aplicar ahora los cambios de nivel a todos los clientes de esta tienda?",
+        "EMPTY": "No hay cambios",
+        "SUMMARY": "{total} clientes evaluados, {changed} cambiaron.",
+        "DRY_RUN_SUMMARY": "Simulación: {total} clientes evaluados, {changed} cambiarían. No se guardó nada."
       }
     }
   }

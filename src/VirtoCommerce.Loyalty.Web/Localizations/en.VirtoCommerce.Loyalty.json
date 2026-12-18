@@ -259,6 +259,20 @@
           "description": "Enable/disable loyalty missions for the store"
         }
       },
+      "Tiers": {
+        "Enable": {
+          "title": "Loyalty tiers",
+          "description": "Enable/disable loyalty tiers for the store. Tiers belong to the organization when points are calculated per organization, otherwise to the customer"
+        },
+        "ReviewPeriodMonths": {
+          "title": "Tier review period (months)",
+          "description": "How long a reached tier is kept before its retention rules are reviewed"
+        },
+        "GracePeriodDays": {
+          "title": "Tier grace period (days)",
+          "description": "Days a holder keeps its tier after failing retention at the review date, before it drops one level. 0 drops it at once"
+        }
+      },
       "LoyaltyBalanceCalculationMode": {
         "title": "Points calculation mode",
         "description": "Add points to Customer or Organization level"
