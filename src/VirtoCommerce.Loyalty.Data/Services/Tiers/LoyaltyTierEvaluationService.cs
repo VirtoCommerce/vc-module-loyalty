@@ -233,7 +233,8 @@ public class LoyaltyTierEvaluationService(
             var retentionRules = current.GetRetentionRules();
             var metrics = await GetMetricsAsync(holder, retentionRules, assignment);
             status.RetentionProgress = LoyaltyTierRuleEvaluator.GetProgress(retentionRules, metrics);
-            status.IsAtRisk = !LoyaltyTierRuleEvaluator.IsSatisfied(retentionRules, metrics);
+            // a locked or manual-only tier is never reviewed, so it cannot be lost
+            status.IsAtRisk = !status.IsLocked && !current.IsManualOnly && !LoyaltyTierRuleEvaluator.IsSatisfied(retentionRules, metrics);
         }
 
         return status;
