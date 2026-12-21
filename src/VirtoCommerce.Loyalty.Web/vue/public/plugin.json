@@ -19,6 +19,24 @@
         "route": "/loyalty-missions",
         "permission": "loyalty:access",
         "priority": 41
+      },
+      {
+        "id": "loyalty.tiers",
+        "sectionId": "marketing",
+        "title": "Loyalty Tiers",
+        "icon": "lucide-medal",
+        "route": "/loyalty-tiers",
+        "permission": "loyalty:access",
+        "priority": 42
+      },
+      {
+        "id": "loyalty.customer-tiers",
+        "sectionId": "marketing",
+        "title": "Customer Tiers",
+        "icon": "lucide-users",
+        "route": "/loyalty-customer-tiers",
+        "permission": "loyalty:access",
+        "priority": 43
       }
     ]
   }
