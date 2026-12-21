@@ -73,9 +73,8 @@ const lock = ref(false);
 const tiers = ref<LoyaltyTier[]>([]);
 const serverError = ref("");
 
-const title = computed(() =>
-  t(mode.value === "lock" ? "LOYALTY.TIERS.LOCK" : mode.value === "unlock" ? "LOYALTY.TIERS.UNLOCK" : "LOYALTY.TIERS.ASSIGN"),
-);
+const TITLES = { assign: "LOYALTY.TIERS.ASSIGN", lock: "LOYALTY.TIERS.LOCK", unlock: "LOYALTY.TIERS.UNLOCK" } as const;
+const title = computed(() => t(TITLES[mode.value]));
 const tierOptions = computed(() => tiers.value.filter((x) => x.isActive).map((x) => ({ id: x.id!, name: `${x.level}. ${x.name}` })));
 
 // the holder follows the store's balance mode: organizations, or customers (by their user's contact)
@@ -87,8 +86,8 @@ const { loading: initLoading, action: init } = useAsync(async () => {
   tiers.value = (await tiersApi.search({ storeId, take: 100 })).results ?? [];
   if (!options.value?.holderType) {
     const store = await http<{ settings?: { name?: string; value?: unknown }[] }>(`/api/stores/${encodeURIComponent(storeId)}`);
-    const mode = store?.settings?.find((x) => x.name === "Loyalty.LoyaltyBalanceCalculationMode")?.value;
-    holderType.value = mode === "Customer" ? "Customer" : "Organization";
+    const balanceMode = store?.settings?.find((x) => x.name === "Loyalty.LoyaltyBalanceCalculationMode")?.value;
+    holderType.value = balanceMode === "Customer" ? "Customer" : "Organization";
   }
 });
 

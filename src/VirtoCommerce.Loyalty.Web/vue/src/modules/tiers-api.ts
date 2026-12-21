@@ -155,10 +155,16 @@ export const tiersApi = {
   search: (criteria: { storeId?: string; isActive?: boolean; keyword?: string; sort?: string; skip?: number; take?: number }) =>
     call<SearchResult<LoyaltyTier>>(`${BASE}/search`, "POST", criteria),
   get: (id: string) => call<LoyaltyTier>(`${BASE}/${encodeURIComponent(id)}`, "GET"),
-  getNew: (storeId?: string) => call<LoyaltyTier>(`${BASE}/new${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`, "GET"),
+  getNew: (storeId?: string) => {
+    const query = storeId ? "?storeId=" + encodeURIComponent(storeId) : "";
+    return call<LoyaltyTier>(`${BASE}/new${query}`, "GET");
+  },
   create: (tier: LoyaltyTier) => call<LoyaltyTier>(BASE, "POST", tier),
   update: (tier: LoyaltyTier) => call<LoyaltyTier>(BASE, "PUT", tier),
-  delete: (ids: string[]) => call<void>(`${BASE}?${ids.map((x) => `ids=${encodeURIComponent(x)}`).join("&")}`, "DELETE"),
+  delete: (ids: string[]) => {
+    const query = ids.map((x) => "ids=" + encodeURIComponent(x)).join("&");
+    return call<void>(`${BASE}?${query}`, "DELETE");
+  },
 
   searchAssignments: (criteria: {
     storeId?: string;

@@ -8,6 +8,7 @@ using VirtoCommerce.CustomerModule.Core.Services;
 using VirtoCommerce.Loyalty.Core.Extensions;
 using VirtoCommerce.Loyalty.Core.Models.Tiers;
 using VirtoCommerce.Loyalty.Core.Services;
+using VirtoCommerce.OrdersModule.Core.Model;
 using VirtoCommerce.OrdersModule.Core.Model.Search;
 using VirtoCommerce.OrdersModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
@@ -408,13 +409,13 @@ public class LoyaltyTierEvaluationService(
         orderCriteria.ResponseGroup = OrdersModule.Core.Model.CustomerOrderResponseGroup.Default.ToString();
         orderCriteria.Take = 100;
 
-        await foreach (var page in customerOrderSearchService.SearchBatchesNoCloneAsync(orderCriteria))
-        {
-            var ids = holderType == LoyaltyTiers.HolderTypes.Organization
-                ? page.Results.Select(x => x.OrganizationId)
-                : page.Results.Select(x => x.CustomerId);
+        Func<CustomerOrder, string> holderId = holderType == LoyaltyTiers.HolderTypes.Organization
+            ? x => x.OrganizationId
+            : x => x.CustomerId;
 
-            result.AddRange(ids.Where(x => !x.IsNullOrEmpty()));
+        await foreach (var orders in customerOrderSearchService.SearchBatchesNoCloneAsync(orderCriteria).Select(page => page.Results))
+        {
+            result.AddRange(orders.Select(holderId).Where(x => !x.IsNullOrEmpty()));
         }
 
         return result.ToList();

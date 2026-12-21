@@ -190,13 +190,9 @@ public class LoyaltyTierController(
             }
         }
 
-        foreach (var period in new[] { model.EntryRules?.Period, model.RetentionRules?.Period }.Where(x => x != null))
-        {
-            if (!ModuleConstants.LoyaltyTiers.PeriodTypes.All.Contains(period.Type))
-            {
-                errors.Add($"Unknown period type '{period.Type}'.");
-            }
-        }
+        errors.AddRange(new[] { model.EntryRules?.Period, model.RetentionRules?.Period }
+            .Where(x => x != null && !ModuleConstants.LoyaltyTiers.PeriodTypes.All.Contains(x.Type))
+            .Select(x => $"Unknown period type '{x.Type}'."));
 
         if (errors.Count == 0)
         {

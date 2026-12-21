@@ -17,8 +17,13 @@ public static class LoyaltyTierRuleEvaluator
 {
     public static bool IsSatisfied(LoyaltyTierRuleSet ruleSet, LoyaltyTierMetrics metrics)
     {
-        var rules = ruleSet?.Rules?.Where(x => !x.Metric.IsNullOrEmpty()).ToList();
-        if (rules.IsNullOrEmpty())
+        if (ruleSet?.Rules == null)
+        {
+            return true;
+        }
+
+        var rules = ruleSet.Rules.Where(x => !x.Metric.IsNullOrEmpty()).ToList();
+        if (rules.Count == 0)
         {
             return true;
         }
