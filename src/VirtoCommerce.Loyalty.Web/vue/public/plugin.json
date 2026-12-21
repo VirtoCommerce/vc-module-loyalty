@@ -27,7 +27,8 @@
         "icon": "lucide-medal",
         "route": "/loyalty-tiers",
         "permission": "loyalty:access",
-        "priority": 42
+        "priority": 1030,
+        "group": "Engagement"
       },
       {
         "id": "loyalty.customer-tiers",
@@ -36,7 +37,8 @@
         "icon": "lucide-users",
         "route": "/loyalty-customer-tiers",
         "permission": "loyalty:access",
-        "priority": 43
+        "priority": 1060,
+        "group": "Engagement"
       }
     ]
   }
