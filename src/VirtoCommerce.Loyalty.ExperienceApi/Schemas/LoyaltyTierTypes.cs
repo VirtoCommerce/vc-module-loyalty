@@ -1,4 +1,5 @@
 using GraphQL.Types;
+using VirtoCommerce.CoreModule.Core.Currency;
 using VirtoCommerce.Loyalty.Core.Models.Tiers;
 using VirtoCommerce.Xapi.Core.Extensions;
 using VirtoCommerce.Xapi.Core.Schemas;
@@ -77,5 +78,26 @@ public class LoyaltyTierStatusType : ExtendableGraphType<LoyaltyTierStatus>
         Field<ListGraphType<LoyaltyTierType>>("tiers")
             .Description("All active tiers of the store, lowest first.")
             .Resolve(context => context.Source.Tiers);
+    }
+}
+
+public class LoyaltyTierPriceType : ExtendableGraphType<LoyaltyTierPrice>
+{
+    public LoyaltyTierPriceType()
+    {
+        Name = "LoyaltyTierPrice";
+        Description = "The price of a product for the current customer if their tier were the given tier.";
+
+        Field(x => x.ProductId).Description("The product identifier.");
+        Field<LoyaltyTierType>("tier").Description("The tier the price applies to.").Resolve(context => context.Source.Tier);
+        Field<MoneyType>("list")
+            .Description("The list price.")
+            .Resolve(context => new Money(context.Source.List, context.GetCurrencyByCode(context.Source.CurrencyCode)));
+        Field<MoneyType>("sale")
+            .Description("The sale price; null when the price list sets none.")
+            .Resolve(context => context.Source.Sale is null ? null : new Money(context.Source.Sale.Value, context.GetCurrencyByCode(context.Source.CurrencyCode)));
+        Field<MoneyType>("actual")
+            .Description("The price the customer pays: the sale price when it is lower than the list price, otherwise the list price.")
+            .Resolve(context => new Money(context.Source.Actual, context.GetCurrencyByCode(context.Source.CurrencyCode)));
     }
 }
