@@ -66,9 +66,11 @@
       <VcColumn
         id="pointsMultiplier"
         :title="$t('LOYALTY.TIERS.FIELDS.MULTIPLIER')"
-        type="number"
         sortable
-      />
+      >
+        <!-- a number column rounds to integers: 1.25 would read 1 -->
+        <template #body="{ data }">×{{ data.pointsMultiplier }}</template>
+      </VcColumn>
       <VcColumn
         id="isActive"
         :title="$t('LOYALTY.FIELDS.STATUS')"

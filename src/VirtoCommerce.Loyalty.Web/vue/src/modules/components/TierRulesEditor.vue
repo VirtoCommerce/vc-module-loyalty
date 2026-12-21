@@ -11,7 +11,7 @@
           option-label="name"
           :clearable="false"
           :disabled="disabled"
-          @update:model-value="(v) => (ruleSet.operator = v as string)"
+          @update:model-value="(v) => (props.ruleSet.operator = v as string)"
         />
       </VcCol>
       <VcCol>
@@ -99,12 +99,11 @@ import { METRICS, OPERATORS, PERIOD_TYPES, metricKey, type TierRuleSet } from ".
 const props = defineProps<{ ruleSet: TierRuleSet; disabled?: boolean; emptyHint: string }>();
 const { t } = useI18n({ useScope: "global" });
 
-// the rule set is edited in place (it belongs to the blade's form data)
-const ruleSet = props.ruleSet;
-ruleSet.period ??= { type: "RollingMonths", months: 12 };
-ruleSet.rules ??= [];
-const period = computed(() => ruleSet.period!);
-const rules = computed(() => ruleSet.rules!);
+// the rule set is edited in place (it belongs to the blade's form data). Always through props: the blade
+// replaces its tier object after a save, and a copy captured at setup would then be edited unseen.
+const ruleSet = computed(() => props.ruleSet);
+const period = computed(() => (props.ruleSet.period ??= { type: "RollingMonths", months: 12 }));
+const rules = computed(() => (props.ruleSet.rules ??= []));
 
 const operatorOptions = computed(() => OPERATORS.map((x) => ({ id: x, name: t(`LOYALTY.TIERS.RULES.OPERATORS.${x.toUpperCase()}`) })));
 const periodOptions = computed(() => PERIOD_TYPES.map((x) => ({ id: x, name: t(`LOYALTY.TIERS.RULES.PERIODS.${x.toUpperCase()}`) })));

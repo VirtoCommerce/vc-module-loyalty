@@ -186,8 +186,13 @@ const readonly = computed(() => !hasAccess(isNew.value ? "loyalty:create" : "loy
 const serverError = ref("");
 
 function normalize(tier: LoyaltyTier): LoyaltyTier {
-  tier.entryRules ??= {};
-  tier.retentionRules ??= {};
+  // complete rule sets up front, so the form's baseline already holds what the editors would add
+  for (const key of ["entryRules", "retentionRules"] as const) {
+    const set = (tier[key] ??= {});
+    set.operator ??= "All";
+    set.period ??= { type: "RollingMonths", months: 12 };
+    set.rules ??= [];
+  }
   tier.isActive ??= true;
   tier.pointsMultiplier ??= 1;
   tier.level ||= 1;
