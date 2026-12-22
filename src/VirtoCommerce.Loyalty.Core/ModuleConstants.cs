@@ -88,6 +88,15 @@ public static class ModuleConstants
 
     public static class LoyaltyTiers
     {
+        /// <summary>
+        /// Page size for reading tiers, assignments, stores and orders in batches.
+        /// </summary>
+        public const int PageSize = 100;
+
+        public const int DefaultReviewPeriodMonths = 12;
+
+        public const int DefaultGracePeriodDays = 30;
+
         public static class HolderTypes
         {
             public const string Organization = "Organization";
@@ -226,7 +235,7 @@ public static class ModuleConstants
                 Name = "Loyalty.Tiers.ReviewPeriodMonths",
                 GroupName = "Loyalty|Tiers",
                 ValueType = SettingValueType.Integer,
-                DefaultValue = 12,
+                DefaultValue = LoyaltyTiers.DefaultReviewPeriodMonths,
                 IsPublic = true,
             };
 
@@ -235,7 +244,7 @@ public static class ModuleConstants
                 Name = "Loyalty.Tiers.GracePeriodDays",
                 GroupName = "Loyalty|Tiers",
                 ValueType = SettingValueType.Integer,
-                DefaultValue = 30,
+                DefaultValue = LoyaltyTiers.DefaultGracePeriodDays,
                 IsPublic = true,
             };
 

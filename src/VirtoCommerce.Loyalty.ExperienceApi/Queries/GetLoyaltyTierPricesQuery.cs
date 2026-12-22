@@ -7,6 +7,7 @@ using GraphQL;
 using GraphQL.Types;
 using Microsoft.AspNetCore.Authorization;
 using VirtoCommerce.CoreModule.Core.Currency;
+using VirtoCommerce.Loyalty.Core;
 using VirtoCommerce.Loyalty.Core.Models.Tiers;
 using VirtoCommerce.Loyalty.Core.Services;
 using VirtoCommerce.Loyalty.ExperienceApi.Authorization;
@@ -109,36 +110,14 @@ public class GetLoyaltyTierPricesQueryHandler(
             return [];
         }
 
-        var tiers = (await tierSearchService.SearchAsync(new LoyaltyTierSearchCriteria
-        {
-            StoreId = request.StoreId,
-            IsActive = true,
-            Take = 100,
-        })).Results
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.Level)
-            .ToList();
-
+        var tiers = await GetActiveTiersAsync(request.StoreId);
         if (tiers.Count == 0)
         {
             return [];
         }
 
         var currencyCode = !string.IsNullOrEmpty(request.CurrencyCode) ? request.CurrencyCode : store.DefaultCurrency;
-
-        // The same context the catalog evaluates storefront prices with: the pipeline loads the user's and
-        // the organization's customer groups.
-        var baseContext = AbstractTypeFactory<PriceEvaluationContext>.TryCreateInstance();
-        baseContext.Currency = currencyCode;
-        baseContext.StoreId = request.StoreId;
-        baseContext.CatalogId = store.Catalog;
-        baseContext.CustomerId = request.UserId;
-        baseContext.OrganizationId = request.OrganizationId;
-        baseContext.Language = request.CultureName;
-        baseContext.CertainDate = DateTime.UtcNow;
-        baseContext.Quantity = 1;
-
-        await pipeline.Execute(baseContext);
+        var baseContext = await CreateBaseContextAsync(request, store, currencyCode);
 
         var allTierGroups = tiers.Select(x => x.GetMemberGroup()).ToList();
         var result = new List<LoyaltyTierPrice>();
@@ -153,29 +132,66 @@ public class GetLoyaltyTierPricesQueryHandler(
 
             var prices = await _pricingEvaluatorService.EvaluateProductPricesAsync(context);
 
-            foreach (var productId in productIds)
-            {
-                var price = prices
-                    .Where(x => x.ProductId == productId && x.Currency.EqualsIgnoreCase(currencyCode) && x.MinQuantity <= 1)
-                    .OrderByDescending(x => x.MinQuantity)
-                    .FirstOrDefault();
-
-                if (price == null)
+            result.AddRange(productIds
+                .Select(productId => (productId, price: GetUnitPrice(prices, productId, currencyCode)))
+                .Where(x => x.price != null)
+                .Select(x => new LoyaltyTierPrice
                 {
-                    continue;
-                }
-
-                result.Add(new LoyaltyTierPrice
-                {
-                    ProductId = productId,
+                    ProductId = x.productId,
                     Tier = tier,
                     CurrencyCode = currencyCode,
-                    List = price.List,
-                    Sale = price.Sale,
-                });
-            }
+                    List = x.price.List,
+                    Sale = x.price.Sale,
+                }));
         }
 
         return result;
+    }
+
+    private async Task<List<LoyaltyTier>> GetActiveTiersAsync(string storeId)
+    {
+        var tiers = await tierSearchService.SearchAsync(new LoyaltyTierSearchCriteria
+        {
+            StoreId = storeId,
+            IsActive = true,
+            Take = ModuleConstants.LoyaltyTiers.PageSize,
+        });
+
+        return tiers.Results
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.Level)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The same context the catalog evaluates storefront prices with: the pipeline loads the user's and the
+    /// organization's customer groups.
+    /// </summary>
+    private async Task<PriceEvaluationContext> CreateBaseContextAsync(GetLoyaltyTierPricesQuery request, Store store, string currencyCode)
+    {
+        var context = AbstractTypeFactory<PriceEvaluationContext>.TryCreateInstance();
+        context.Currency = currencyCode;
+        context.StoreId = request.StoreId;
+        context.CatalogId = store.Catalog;
+        context.CustomerId = request.UserId;
+        context.OrganizationId = request.OrganizationId;
+        context.Language = request.CultureName;
+        context.CertainDate = DateTime.UtcNow;
+        context.Quantity = 1;
+
+        await pipeline.Execute(context);
+
+        return context;
+    }
+
+    /// <summary>
+    /// The price for one unit: the highest quantity break that still starts at 1.
+    /// </summary>
+    private static Price GetUnitPrice(IEnumerable<Price> prices, string productId, string currencyCode)
+    {
+        return prices
+            .Where(x => x.ProductId == productId && x.Currency.EqualsIgnoreCase(currencyCode) && x.MinQuantity <= 1)
+            .OrderByDescending(x => x.MinQuantity)
+            .FirstOrDefault();
     }
 }

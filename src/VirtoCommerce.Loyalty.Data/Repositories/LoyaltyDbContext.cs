@@ -8,6 +8,10 @@ namespace VirtoCommerce.Loyalty.Data.Repositories;
 
 public class LoyaltyDbContext : DbContextBase
 {
+    private const int DecimalPrecision = 18;
+    private const int DecimalScale = 4;
+    private const int FactorScale = 2;
+
     public LoyaltyDbContext(DbContextOptions<LoyaltyDbContext> options)
         : base(options)
     {
@@ -34,8 +38,8 @@ public class LoyaltyDbContext : DbContextBase
 
         modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().ToTable("LoyaltyBalanceOperationLog").HasKey(x => x.Id);
         modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
-        modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().Property(x => x.Amount).HasColumnType("decimal").HasPrecision(18, 4);
-        modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().Property(x => x.Balance).HasColumnType("decimal").HasPrecision(18, 4);
+        modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().Property(x => x.Amount).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
+        modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>().Property(x => x.Balance).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
         modelBuilder.Entity<LoyaltyBalanceOperationLogEntity>()
              .HasIndex(x => new { x.ObjectId, x.ObjectType, x.OperationType }).IsUnique()
              .HasDatabaseName("IX_LoyaltyBalanceOperationLog_ObjectId_ObjectType_OperationType");
@@ -47,7 +51,7 @@ public class LoyaltyDbContext : DbContextBase
         modelBuilder.Entity<LoyaltyProgramProductFactorEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
         modelBuilder.Entity<LoyaltyProgramProductFactorEntity>().HasOne(x => x.LoyaltyProgram).WithMany()
             .HasForeignKey(x => x.LoyaltyProgramId).OnDelete(DeleteBehavior.Cascade).IsRequired();
-        modelBuilder.Entity<LoyaltyProgramProductFactorEntity>().Property(x => x.Factor).HasPrecision(18, 2);
+        modelBuilder.Entity<LoyaltyProgramProductFactorEntity>().Property(x => x.Factor).HasPrecision(DecimalPrecision, FactorScale);
         modelBuilder.Entity<LoyaltyProgramProductFactorEntity>()
             .HasIndex(x => new { x.LoyaltyProgramId, x.ProductId }).IsUnique()
             .HasDatabaseName("IX_LoyaltyProgramProductFactor_LoyaltyProgramId_ProductId");
@@ -81,9 +85,9 @@ public class LoyaltyDbContext : DbContextBase
         modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
         modelBuilder.Entity<LoyaltyMissionProgressEntity>().HasOne(x => x.Mission).WithMany()
             .HasForeignKey(x => x.MissionId).OnDelete(DeleteBehavior.Cascade).IsRequired();
-        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.CurrentValue).HasColumnType("decimal").HasPrecision(18, 4);
-        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.TargetValue).HasColumnType("decimal").HasPrecision(18, 4);
-        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.Percentage).HasColumnType("decimal").HasPrecision(18, 4);
+        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.CurrentValue).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
+        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.TargetValue).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
+        modelBuilder.Entity<LoyaltyMissionProgressEntity>().Property(x => x.Percentage).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
         modelBuilder.Entity<LoyaltyMissionProgressEntity>()
             .HasIndex(x => new { x.MissionId, x.OwnerId, x.PeriodStart }).IsUnique()
             .HasDatabaseName("IX_LoyaltyMissionProgress_MissionId_OwnerId_PeriodStart");
@@ -104,7 +108,7 @@ public class LoyaltyDbContext : DbContextBase
         // would race two independently-triggered cascades against the Restrict/NoAction FK on the other path.
         modelBuilder.Entity<LoyaltyMissionTransactionEntity>().HasOne(x => x.Mission).WithMany()
             .HasForeignKey(x => x.MissionId).OnDelete(DeleteBehavior.Restrict).IsRequired();
-        modelBuilder.Entity<LoyaltyMissionTransactionEntity>().Property(x => x.ContributionValue).HasColumnType("decimal").HasPrecision(18, 4);
+        modelBuilder.Entity<LoyaltyMissionTransactionEntity>().Property(x => x.ContributionValue).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
         modelBuilder.Entity<LoyaltyMissionTransactionEntity>()
             .HasIndex(x => new { x.MissionId, x.ObjectId, x.UserId }).IsUnique()
             .HasDatabaseName("IX_LoyaltyMissionTransaction_MissionId_ObjectId_UserId");
@@ -113,7 +117,7 @@ public class LoyaltyDbContext : DbContextBase
 
         modelBuilder.Entity<LoyaltyTierEntity>().ToTable("LoyaltyTier").HasKey(x => x.Id);
         modelBuilder.Entity<LoyaltyTierEntity>().Property(x => x.Id).HasMaxLength(IdLength).ValueGeneratedOnAdd();
-        modelBuilder.Entity<LoyaltyTierEntity>().Property(x => x.PointsMultiplier).HasColumnType("decimal").HasPrecision(18, 4);
+        modelBuilder.Entity<LoyaltyTierEntity>().Property(x => x.PointsMultiplier).HasColumnType("decimal").HasPrecision(DecimalPrecision, DecimalScale);
         modelBuilder.Entity<LoyaltyTierEntity>()
             .HasIndex(x => new { x.StoreId, x.Code }).IsUnique()
             .HasDatabaseName("IX_LoyaltyTier_StoreId_Code");

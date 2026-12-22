@@ -59,7 +59,9 @@ public class LoyaltyTierRuleProgress
 
     public decimal Remaining => Target > Current ? Target - Current : 0m;
 
-    public int Percent => Target <= 0 ? 100 : (int)Math.Min(100m, Math.Floor(Current * 100m / Target));
+    private const int FullPercent = 100;
+
+    public int Percent => Target <= 0 ? FullPercent : (int)Math.Min(FullPercent, Math.Floor(Current * FullPercent / Target));
 
     public bool IsMet => Current >= Target;
 }

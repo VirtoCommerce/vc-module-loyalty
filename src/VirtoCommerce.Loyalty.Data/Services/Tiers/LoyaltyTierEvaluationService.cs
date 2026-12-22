@@ -38,6 +38,9 @@ public class LoyaltyTierEvaluationService(
     : ILoyaltyTierEvaluationService
 {
     private const int DefaultLookbackMonths = 12;
+    private const int LockTimeoutSeconds = 60;
+    private const int TryLockTimeoutSeconds = 30;
+    private const int LockRetryMilliseconds = 200;
 
     public virtual async Task<LoyaltyTierHolder> ResolveHolderAsync(string storeId, string userId, string organizationId)
     {
@@ -54,11 +57,7 @@ public class LoyaltyTierEvaluationService(
 
         if (store.IsOrganizationBalanceCalculationMode())
         {
-            if (organizationId.IsNullOrEmpty() && !userId.IsNullOrEmpty())
-            {
-                organizationId = (await memberResolver.ResolveMemberByIdAsync(userId) as IHasOrganizations)?.Organizations?.FirstOrDefault();
-            }
-
+            organizationId = await ResolveOrganizationIdAsync(userId, organizationId);
             if (!organizationId.IsNullOrEmpty())
             {
                 return CreateHolder(storeId, LoyaltyTiers.HolderTypes.Organization, organizationId);
@@ -66,6 +65,19 @@ public class LoyaltyTierEvaluationService(
         }
 
         return userId.IsNullOrEmpty() ? null : CreateHolder(storeId, LoyaltyTiers.HolderTypes.Customer, userId);
+    }
+
+    /// <summary>
+    /// The given organization, or else the first organization of the user.
+    /// </summary>
+    protected virtual async Task<string> ResolveOrganizationIdAsync(string userId, string organizationId)
+    {
+        if (!organizationId.IsNullOrEmpty() || userId.IsNullOrEmpty())
+        {
+            return organizationId;
+        }
+
+        return (await memberResolver.ResolveMemberByIdAsync(userId) as IHasOrganizations)?.Organizations?.FirstOrDefault();
     }
 
     public virtual Task<LoyaltyTierChange> EvaluateAsync(LoyaltyTierHolder holder, string mode, bool dryRun)
@@ -77,9 +89,9 @@ public class LoyaltyTierEvaluationService(
 
         return distributedLockService.ExecuteAsync(holder.LockKey,
             () => EvaluateInternalAsync(holder, mode, dryRun: false),
-            lockTimeout: TimeSpan.FromSeconds(60),
-            tryLockTimeout: TimeSpan.FromSeconds(30),
-            retryInterval: TimeSpan.FromMilliseconds(200));
+            lockTimeout: TimeSpan.FromSeconds(LockTimeoutSeconds),
+            tryLockTimeout: TimeSpan.FromSeconds(TryLockTimeoutSeconds),
+            retryInterval: TimeSpan.FromMilliseconds(LockRetryMilliseconds));
     }
 
     public virtual async Task<IList<LoyaltyTierChange>> EvaluateStoreAsync(LoyaltyTierEvaluationRequest request)
@@ -122,7 +134,7 @@ public class LoyaltyTierEvaluationService(
         var result = new List<LoyaltyTierChange>();
 
         var criteria = AbstractTypeFactory<StoreSearchCriteria>.TryCreateInstance();
-        criteria.Take = 100;
+        criteria.Take = LoyaltyTiers.PageSize;
 
         await foreach (var page in storeSearchService.SearchBatchesNoCloneAsync(criteria))
         {
@@ -177,9 +189,9 @@ public class LoyaltyTierEvaluationService(
 
             return assignment;
         },
-        lockTimeout: TimeSpan.FromSeconds(60),
-        tryLockTimeout: TimeSpan.FromSeconds(30),
-        retryInterval: TimeSpan.FromMilliseconds(200));
+        lockTimeout: TimeSpan.FromSeconds(LockTimeoutSeconds),
+        tryLockTimeout: TimeSpan.FromSeconds(TryLockTimeoutSeconds),
+        retryInterval: TimeSpan.FromMilliseconds(LockRetryMilliseconds));
     }
 
     public virtual async Task<LoyaltyTierAssignment> SetLockAsync(LoyaltyTierLockRequest request)
@@ -206,7 +218,28 @@ public class LoyaltyTierEvaluationService(
         var assignment = await GetAssignmentAsync(holder);
         var current = tiers.FirstOrDefault(x => x.Id == assignment?.TierId);
 
-        var status = new LoyaltyTierStatus
+        var status = CreateStatus(holder, tiers, assignment, current);
+
+        if (status.NextTier != null)
+        {
+            var metrics = await GetMetricsAsync(holder, status.NextTier.EntryRules, assignment);
+            status.NextTierProgress = LoyaltyTierRuleEvaluator.GetProgress(status.NextTier.EntryRules, metrics);
+        }
+
+        if (current != null && !current.IsManualOnly)
+        {
+            await SetRetentionAsync(status, holder, assignment, current);
+        }
+
+        return status;
+    }
+
+    protected static LoyaltyTierStatus CreateStatus(LoyaltyTierHolder holder, IList<LoyaltyTier> tiers, LoyaltyTierAssignment assignment, LoyaltyTier current)
+    {
+        var activeTiers = tiers.Where(x => x.IsActive).OrderBy(x => x.Level).ToList();
+        var currentLevel = current?.Level ?? int.MinValue;
+
+        return new LoyaltyTierStatus
         {
             StoreId = holder.StoreId,
             HolderType = holder.HolderType,
@@ -217,28 +250,21 @@ public class LoyaltyTierEvaluationService(
             GraceUntil = assignment?.GraceUntil,
             IsLocked = assignment?.IsLocked == true,
             PointsMultiplier = current?.PointsMultiplier > 0 ? current.PointsMultiplier : 1m,
-            Tiers = tiers.Where(x => x.IsActive).OrderBy(x => x.Level).ToList(),
+            Tiers = activeTiers,
+            NextTier = activeTiers.FirstOrDefault(x => !x.IsManualOnly && x.Level > currentLevel),
         };
+    }
 
-        var currentLevel = current?.Level ?? int.MinValue;
-        status.NextTier = status.Tiers.FirstOrDefault(x => !x.IsManualOnly && x.Level > currentLevel);
-
-        if (status.NextTier != null)
-        {
-            var metrics = await GetMetricsAsync(holder, status.NextTier.EntryRules, assignment);
-            status.NextTierProgress = LoyaltyTierRuleEvaluator.GetProgress(status.NextTier.EntryRules, metrics);
-        }
-
-        if (current != null && !current.IsManualOnly)
-        {
-            var retentionRules = current.GetRetentionRules();
-            var metrics = await GetMetricsAsync(holder, retentionRules, assignment);
-            status.RetentionProgress = LoyaltyTierRuleEvaluator.GetProgress(retentionRules, metrics);
-            // a locked or manual-only tier is never reviewed, so it cannot be lost
-            status.IsAtRisk = !status.IsLocked && !current.IsManualOnly && !LoyaltyTierRuleEvaluator.IsSatisfied(retentionRules, metrics);
-        }
-
-        return status;
+    /// <summary>
+    /// Progress on the current tier's retention rules, and whether the tier would be lost at the review today.
+    /// </summary>
+    protected virtual async Task SetRetentionAsync(LoyaltyTierStatus status, LoyaltyTierHolder holder, LoyaltyTierAssignment assignment, LoyaltyTier current)
+    {
+        var retentionRules = current.GetRetentionRules();
+        var metrics = await GetMetricsAsync(holder, retentionRules, assignment);
+        status.RetentionProgress = LoyaltyTierRuleEvaluator.GetProgress(retentionRules, metrics);
+        // a locked or manual-only tier is never reviewed, so it cannot be lost
+        status.IsAtRisk = !status.IsLocked && !current.IsManualOnly && !LoyaltyTierRuleEvaluator.IsSatisfied(retentionRules, metrics);
     }
 
     public virtual async Task<decimal> GetPointsMultiplierAsync(string storeId, string userId, string organizationId)
@@ -284,7 +310,28 @@ public class LoyaltyTierEvaluationService(
         var decision = await LoyaltyTierRuleEvaluator.DecideAsync(tiers, assignment, GetMetrics, mode, now,
             GetReviewPeriodMonths(store), GetGracePeriodDays(store));
 
-        var change = new LoyaltyTierChange
+        var change = CreateChange(holder, decision, dryRun);
+
+        if (dryRun || !decision.HasChange)
+        {
+            return change;
+        }
+
+        await SaveAssignmentAsync(holder, assignment, decision, now);
+
+        await AddHistoryAsync(holder, decision.FromTier?.Id, decision.ToTier?.Id, decision.ChangeType, decision.Reason, decision.Metrics);
+
+        if (decision.FromTier?.Id != decision.ToTier?.Id)
+        {
+            await SyncMemberGroupsAsync(holder, tiers, decision.ToTier);
+        }
+
+        return change;
+    }
+
+    protected static LoyaltyTierChange CreateChange(LoyaltyTierHolder holder, LoyaltyTierDecision decision, bool dryRun)
+    {
+        return new LoyaltyTierChange
         {
             Holder = holder,
             FromTierId = decision.FromTier?.Id,
@@ -297,44 +344,35 @@ public class LoyaltyTierEvaluationService(
             IsDryRun = dryRun,
             IsSkipped = decision.IsSkipped,
         };
+    }
 
-        if (dryRun || !decision.HasChange)
-        {
-            return change;
-        }
-
+    /// <summary>
+    /// Writes the decided tier to the holder's assignment, or removes the assignment when the holder lost its tier.
+    /// </summary>
+    protected virtual async Task SaveAssignmentAsync(LoyaltyTierHolder holder, LoyaltyTierAssignment assignment, LoyaltyTierDecision decision, DateTime now)
+    {
         if (decision.ToTier == null)
         {
             // Lost the bottom tier.
             await assignmentService.DeleteAsync([assignment.Id]);
+            return;
         }
-        else
+
+        var isNewTier = assignment?.TierId != decision.ToTier.Id;
+
+        assignment ??= NewAssignment(holder);
+        assignment.HolderName = await GetHolderNameAsync(holder);
+        assignment.TierId = decision.ToTier.Id;
+        assignment.Source = LoyaltyTiers.Sources.Auto;
+        assignment.ReviewDate = decision.ReviewDate;
+        assignment.GraceUntil = decision.GraceUntil;
+
+        if (isNewTier)
         {
-            var isNewTier = assignment?.TierId != decision.ToTier.Id;
-
-            assignment ??= NewAssignment(holder);
-            assignment.HolderName = await GetHolderNameAsync(holder);
-            assignment.TierId = decision.ToTier.Id;
-            assignment.Source = LoyaltyTiers.Sources.Auto;
-            assignment.ReviewDate = decision.ReviewDate;
-            assignment.GraceUntil = decision.GraceUntil;
-
-            if (isNewTier)
-            {
-                assignment.AssignedDate = now;
-            }
-
-            await assignmentService.SaveChangesAsync([assignment]);
+            assignment.AssignedDate = now;
         }
 
-        await AddHistoryAsync(holder, decision.FromTier?.Id, decision.ToTier?.Id, decision.ChangeType, decision.Reason, decision.Metrics);
-
-        if (decision.FromTier?.Id != decision.ToTier?.Id)
-        {
-            await SyncMemberGroupsAsync(holder, tiers, decision.ToTier);
-        }
-
-        return change;
+        await assignmentService.SaveChangesAsync([assignment]);
     }
 
     /// <summary>
@@ -342,11 +380,9 @@ public class LoyaltyTierEvaluationService(
     /// </summary>
     protected virtual async Task SyncMemberGroupsAsync(LoyaltyTierHolder holder, IList<LoyaltyTier> tiers, LoyaltyTier tier)
     {
-        var memberId = holder.HolderId;
-        if (!holder.IsOrganization)
-        {
-            memberId = (await memberResolver.ResolveMemberByIdAsync(holder.HolderId))?.Id;
-        }
+        var memberId = holder.IsOrganization
+            ? holder.HolderId
+            : (await memberResolver.ResolveMemberByIdAsync(holder.HolderId))?.Id;
 
         if (memberId.IsNullOrEmpty())
         {
@@ -359,16 +395,8 @@ public class LoyaltyTierEvaluationService(
             return;
         }
 
-        var tierGroups = tiers.Select(x => x.GetMemberGroup()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var targetGroup = tier?.GetMemberGroup();
-
-        var groups = (member.Groups ?? []).Where(x => !tierGroups.Contains(x)).ToList();
-        if (!targetGroup.IsNullOrEmpty())
-        {
-            groups.Add(targetGroup);
-        }
-
         var current = member.Groups ?? [];
+        var groups = GetTierGroups(current, tiers, tier);
         if (groups.Count == current.Count && groups.All(x => current.Contains(x, StringComparer.OrdinalIgnoreCase)))
         {
             return;
@@ -378,6 +406,23 @@ public class LoyaltyTierEvaluationService(
         await memberService.SaveChangesAsync([member]);
     }
 
+    /// <summary>
+    /// The member's groups with every tier group of the store taken off and the given tier's group put on.
+    /// </summary>
+    protected static List<string> GetTierGroups(IList<string> memberGroups, IList<LoyaltyTier> tiers, LoyaltyTier tier)
+    {
+        var tierGroups = tiers.Select(x => x.GetMemberGroup()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var targetGroup = tier?.GetMemberGroup();
+
+        var groups = memberGroups.Where(x => !tierGroups.Contains(x)).ToList();
+        if (!targetGroup.IsNullOrEmpty())
+        {
+            groups.Add(targetGroup);
+        }
+
+        return groups;
+    }
+
     protected virtual async Task<IList<string>> GetCandidateHolderIdsAsync(Store store, string holderType)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -385,7 +430,7 @@ public class LoyaltyTierEvaluationService(
         var assignmentCriteria = AbstractTypeFactory<LoyaltyTierAssignmentSearchCriteria>.TryCreateInstance();
         assignmentCriteria.StoreId = store.Id;
         assignmentCriteria.HolderType = holderType;
-        assignmentCriteria.Take = 100;
+        assignmentCriteria.Take = LoyaltyTiers.PageSize;
 
         await foreach (var page in assignmentSearchService.SearchBatchesNoCloneAsync(assignmentCriteria))
         {
@@ -407,7 +452,7 @@ public class LoyaltyTierEvaluationService(
         orderCriteria.StartDate = lookbackStart;
         orderCriteria.WithPrototypes = false;
         orderCriteria.ResponseGroup = OrdersModule.Core.Model.CustomerOrderResponseGroup.Default.ToString();
-        orderCriteria.Take = 100;
+        orderCriteria.Take = LoyaltyTiers.PageSize;
 
         Func<CustomerOrder, string> holderId = holderType == LoyaltyTiers.HolderTypes.Organization
             ? x => x.OrganizationId
@@ -425,7 +470,7 @@ public class LoyaltyTierEvaluationService(
     {
         var criteria = AbstractTypeFactory<LoyaltyTierSearchCriteria>.TryCreateInstance();
         criteria.StoreId = storeId;
-        criteria.Take = 100;
+        criteria.Take = LoyaltyTiers.PageSize;
 
         return (await tierSearchService.SearchNoCloneAsync(criteria)).Results;
     }
@@ -495,8 +540,8 @@ public class LoyaltyTierEvaluationService(
 
     protected static int GetReviewPeriodMonths(Store store)
     {
-        var value = store?.Settings.GetValue<int>(Settings.General.TiersReviewPeriodMonths) ?? 12;
-        return value > 0 ? value : 12;
+        var value = store?.Settings.GetValue<int>(Settings.General.TiersReviewPeriodMonths) ?? LoyaltyTiers.DefaultReviewPeriodMonths;
+        return value > 0 ? value : LoyaltyTiers.DefaultReviewPeriodMonths;
     }
 
     protected static int GetGracePeriodDays(Store store)

@@ -152,64 +152,84 @@ public class LoyaltyTierController(
     {
         var errors = new List<string>();
 
+        errors.AddRange(ValidateFields(model));
+        errors.AddRange(ValidateRules(model));
+
+        if (errors.Count == 0)
+        {
+            errors.AddRange(await ValidateUniquenessAsync(model));
+        }
+
+        return errors;
+    }
+
+    private static IEnumerable<string> ValidateFields(LoyaltyTier model)
+    {
         if (model.StoreId.IsNullOrEmpty())
         {
-            errors.Add("Store is required.");
+            yield return "Store is required.";
         }
 
         if (model.Code.IsNullOrEmpty())
         {
-            errors.Add("Code is required.");
+            yield return "Code is required.";
         }
 
         if (model.Name.IsNullOrEmpty())
         {
-            errors.Add("Name is required.");
+            yield return "Name is required.";
         }
 
         if (model.Level < 1)
         {
-            errors.Add("Level must be 1 or more.");
+            yield return "Level must be 1 or more.";
         }
 
         if (model.PointsMultiplier <= 0)
         {
-            errors.Add("Points multiplier must be greater than 0.");
+            yield return "Points multiplier must be greater than 0.";
         }
+    }
 
+    private static IEnumerable<string> ValidateRules(LoyaltyTier model)
+    {
         foreach (var rule in new[] { model.EntryRules, model.RetentionRules }.Where(x => x != null).SelectMany(x => x.Rules ?? []))
         {
             if (!ModuleConstants.LoyaltyTiers.Metrics.All.Contains(rule.Metric))
             {
-                errors.Add($"Unknown metric '{rule.Metric}'.");
+                yield return $"Unknown metric '{rule.Metric}'.";
             }
 
             if (rule.Value < 0)
             {
-                errors.Add($"Rule value for '{rule.Metric}' must not be negative.");
+                yield return $"Rule value for '{rule.Metric}' must not be negative.";
             }
         }
 
-        errors.AddRange(new[] { model.EntryRules?.Period, model.RetentionRules?.Period }
-            .Where(x => x != null && !ModuleConstants.LoyaltyTiers.PeriodTypes.All.Contains(x.Type))
-            .Select(x => $"Unknown period type '{x.Type}'."));
-
-        if (errors.Count == 0)
+        foreach (var period in new[] { model.EntryRules?.Period, model.RetentionRules?.Period }
+            .Where(x => x != null && !ModuleConstants.LoyaltyTiers.PeriodTypes.All.Contains(x.Type)))
         {
-            var criteria = AbstractTypeFactory<LoyaltyTierSearchCriteria>.TryCreateInstance();
-            criteria.StoreId = model.StoreId;
-            criteria.Take = 100;
-            var siblings = (await tierSearchService.SearchNoCloneAsync(criteria)).Results.Where(x => x.Id != model.Id).ToList();
+            yield return $"Unknown period type '{period.Type}'.";
+        }
+    }
 
-            if (siblings.Any(x => x.Code.EqualsIgnoreCase(model.Code)))
-            {
-                errors.Add($"Code '{model.Code}' is already used in this store.");
-            }
+    private async Task<IList<string>> ValidateUniquenessAsync(LoyaltyTier model)
+    {
+        var errors = new List<string>();
 
-            if (siblings.Any(x => x.Level == model.Level))
-            {
-                errors.Add($"Level {model.Level} is already used in this store.");
-            }
+        var criteria = AbstractTypeFactory<LoyaltyTierSearchCriteria>.TryCreateInstance();
+        criteria.StoreId = model.StoreId;
+        criteria.Take = ModuleConstants.LoyaltyTiers.PageSize;
+        var siblings = (await tierSearchService.SearchNoCloneAsync(criteria)).Results.Where(x => x.Id != model.Id).ToList();
+
+        if (siblings.Any(x => x.Code.EqualsIgnoreCase(model.Code)))
+        {
+            errors.Add($"Code '{model.Code}' is already used in this store.");
+        }
+
+        if (siblings.Any(x => x.Level == model.Level))
+        {
+            errors.Add($"Level {model.Level} is already used in this store.");
         }
 
         return errors;

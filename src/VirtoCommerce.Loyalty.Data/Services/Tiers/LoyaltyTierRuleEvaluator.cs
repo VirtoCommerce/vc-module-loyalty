@@ -66,17 +66,11 @@ public static class LoyaltyTierRuleEvaluator
         var decision = new LoyaltyTierDecision { FromTier = tiers.FirstOrDefault(x => x.Id == assignment?.TierId) };
         var current = decision.FromTier;
 
-        if (assignment?.IsLocked == true)
+        var skipReason = GetSkipReason(assignment, current);
+        if (skipReason != null)
         {
             decision.IsSkipped = true;
-            decision.Reason = "The assignment is locked.";
-            return decision;
-        }
-
-        if (current?.IsManualOnly == true)
-        {
-            decision.IsSkipped = true;
-            decision.Reason = "The tier is assigned by hand only.";
+            decision.Reason = skipReason;
             return decision;
         }
 
@@ -85,29 +79,14 @@ public static class LoyaltyTierRuleEvaluator
             .OrderBy(x => x.Level)
             .ToList();
 
-        // The highest tier whose entry rules hold.
-        LoyaltyTier eligible = null;
-        foreach (var tier in autoTiers.AsEnumerable().Reverse())
-        {
-            var metrics = await getMetrics(tier.EntryRules);
-            if (IsSatisfied(tier.EntryRules, metrics))
-            {
-                eligible = tier;
-                decision.Metrics = metrics;
-                break;
-            }
-        }
-
+        var eligible = await FindEligibleTierAsync(autoTiers, getMetrics, decision);
         var nextReview = now.AddMonths(Math.Max(reviewPeriodMonths, 1));
 
         if (current == null)
         {
             if (eligible != null)
             {
-                decision.ToTier = eligible;
-                decision.ChangeType = ChangeTypes.Initial;
-                decision.ReviewDate = nextReview;
-                decision.Reason = $"Entry rules of '{eligible.Code}' are met.";
+                SetEntry(decision, eligible, ChangeTypes.Initial, nextReview);
             }
 
             return decision;
@@ -115,19 +94,77 @@ public static class LoyaltyTierRuleEvaluator
 
         if (eligible != null && eligible.Level > current.Level)
         {
-            decision.ToTier = eligible;
-            decision.ChangeType = ChangeTypes.Upgrade;
-            decision.ReviewDate = nextReview;
-            decision.Reason = $"Entry rules of '{eligible.Code}' are met.";
+            SetEntry(decision, eligible, ChangeTypes.Upgrade, nextReview);
             return decision;
         }
 
-        if (!mode.EqualsIgnoreCase(EvaluationModes.Scheduled) || assignment.ReviewDate == null || assignment.ReviewDate > now)
+        if (!IsReviewDue(assignment, mode, now))
         {
             return decision;
         }
 
-        // Review date reached: check retention of the current tier.
+        await DecideReviewAsync(decision, autoTiers, assignment, getMetrics, now, nextReview, gracePeriodDays);
+
+        return decision;
+    }
+
+    private static string GetSkipReason(LoyaltyTierAssignment assignment, LoyaltyTier current)
+    {
+        if (assignment?.IsLocked == true)
+        {
+            return "The assignment is locked.";
+        }
+
+        return current?.IsManualOnly == true ? "The tier is assigned by hand only." : null;
+    }
+
+    /// <summary>
+    /// The highest tier whose entry rules hold; its metrics go to the decision.
+    /// </summary>
+    private static async Task<LoyaltyTier> FindEligibleTierAsync(
+        IList<LoyaltyTier> autoTiers,
+        Func<LoyaltyTierRuleSet, Task<LoyaltyTierMetrics>> getMetrics,
+        LoyaltyTierDecision decision)
+    {
+        foreach (var tier in autoTiers.AsEnumerable().Reverse())
+        {
+            var metrics = await getMetrics(tier.EntryRules);
+            if (IsSatisfied(tier.EntryRules, metrics))
+            {
+                decision.Metrics = metrics;
+                return tier;
+            }
+        }
+
+        return null;
+    }
+
+    private static void SetEntry(LoyaltyTierDecision decision, LoyaltyTier tier, string changeType, DateTime nextReview)
+    {
+        decision.ToTier = tier;
+        decision.ChangeType = changeType;
+        decision.ReviewDate = nextReview;
+        decision.Reason = $"Entry rules of '{tier.Code}' are met.";
+    }
+
+    private static bool IsReviewDue(LoyaltyTierAssignment assignment, string mode, DateTime now)
+    {
+        return mode.EqualsIgnoreCase(EvaluationModes.Scheduled) && assignment.ReviewDate != null && assignment.ReviewDate <= now;
+    }
+
+    /// <summary>
+    /// Review date reached: the current tier is retained, enters its grace period, or drops one level.
+    /// </summary>
+    private static async Task DecideReviewAsync(
+        LoyaltyTierDecision decision,
+        IList<LoyaltyTier> autoTiers,
+        LoyaltyTierAssignment assignment,
+        Func<LoyaltyTierRuleSet, Task<LoyaltyTierMetrics>> getMetrics,
+        DateTime now,
+        DateTime nextReview,
+        int gracePeriodDays)
+    {
+        var current = decision.FromTier;
         var retentionRules = current.GetRetentionRules();
         var retentionMetrics = await getMetrics(retentionRules);
         decision.Metrics = retentionMetrics;
@@ -138,7 +175,7 @@ public static class LoyaltyTierRuleEvaluator
             decision.ChangeType = ChangeTypes.Retained;
             decision.ReviewDate = nextReview;
             decision.Reason = $"Retention rules of '{current.Code}' are met.";
-            return decision;
+            return;
         }
 
         if (gracePeriodDays > 0 && assignment.GraceUntil == null)
@@ -148,13 +185,13 @@ public static class LoyaltyTierRuleEvaluator
             decision.ReviewDate = assignment.ReviewDate;
             decision.GraceUntil = now.AddDays(gracePeriodDays);
             decision.Reason = $"Retention rules of '{current.Code}' are not met; grace period until {decision.GraceUntil:yyyy-MM-dd}.";
-            return decision;
+            return;
         }
 
         if (assignment.GraceUntil != null && assignment.GraceUntil > now)
         {
             // Still in grace: nothing changes yet.
-            return decision;
+            return;
         }
 
         // Down by one level at most.
@@ -162,8 +199,6 @@ public static class LoyaltyTierRuleEvaluator
         decision.ChangeType = ChangeTypes.Downgrade;
         decision.ReviewDate = decision.ToTier != null ? nextReview : null;
         decision.Reason = $"Retention rules of '{current.Code}' are not met.";
-
-        return decision;
     }
 }
 
