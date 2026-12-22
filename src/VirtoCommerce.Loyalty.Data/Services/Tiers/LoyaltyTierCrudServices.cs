@@ -110,6 +110,14 @@ public class LoyaltyTierAssignmentSearchService(
     {
         var query = ((ILoyaltyRepository)repository).LoyaltyTierAssignments;
 
+        query = ApplyHolderFilters(query, criteria);
+        query = ApplyStateFilters(query, criteria);
+
+        return query;
+    }
+
+    protected static IQueryable<LoyaltyTierAssignmentEntity> ApplyHolderFilters(IQueryable<LoyaltyTierAssignmentEntity> query, LoyaltyTierAssignmentSearchCriteria criteria)
+    {
         if (!criteria.StoreId.IsNullOrEmpty())
         {
             query = query.Where(x => x.StoreId == criteria.StoreId);
@@ -125,6 +133,16 @@ public class LoyaltyTierAssignmentSearchService(
             query = query.Where(x => criteria.HolderIds.Contains(x.HolderId));
         }
 
+        if (!criteria.Keyword.IsNullOrEmpty())
+        {
+            query = query.Where(x => x.HolderName.Contains(criteria.Keyword) || x.HolderId.Contains(criteria.Keyword));
+        }
+
+        return query;
+    }
+
+    protected static IQueryable<LoyaltyTierAssignmentEntity> ApplyStateFilters(IQueryable<LoyaltyTierAssignmentEntity> query, LoyaltyTierAssignmentSearchCriteria criteria)
+    {
         if (!criteria.TierId.IsNullOrEmpty())
         {
             query = query.Where(x => x.TierId == criteria.TierId);
@@ -139,11 +157,6 @@ public class LoyaltyTierAssignmentSearchService(
         {
             var dueBefore = criteria.DueBefore.Value;
             query = query.Where(x => (x.ReviewDate != null && x.ReviewDate <= dueBefore) || (x.GraceUntil != null && x.GraceUntil <= dueBefore));
-        }
-
-        if (!criteria.Keyword.IsNullOrEmpty())
-        {
-            query = query.Where(x => x.HolderName.Contains(criteria.Keyword) || x.HolderId.Contains(criteria.Keyword));
         }
 
         return query;
