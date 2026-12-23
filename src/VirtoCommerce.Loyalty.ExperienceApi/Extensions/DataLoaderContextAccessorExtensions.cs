@@ -59,7 +59,8 @@ public static class DataLoaderContextAccessorExtensions
         {
             var result = new Dictionary<string, LoyaltyOperationLogObject>();
 
-            var orders = await customerOrderService.GetAsync(ids.ToArray(), responseGroup: CustomerOrderResponseGroup.Default.ToString(), clone: false);
+            // Without the prices the order comes with a zero total.
+            var orders = await customerOrderService.GetAsync(ids.ToArray(), responseGroup: CustomerOrderResponseGroup.WithPrices.ToString(), clone: false);
             foreach (var order in orders)
             {
                 result.Add(order.Id, new LoyaltyOperationLogObject
