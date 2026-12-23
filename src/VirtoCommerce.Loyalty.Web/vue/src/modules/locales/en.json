@@ -2,7 +2,9 @@
   "LOYALTY": {
     "MENU": {
       "PROGRAMS": "Loyalty Programs",
-      "MISSIONS": "Loyalty Missions"
+      "MISSIONS": "Loyalty Missions",
+      "TIERS": "Loyalty Tiers",
+      "CUSTOMER_TIERS": "Customer Tiers"
     },
     "ACTIONS": {
       "ADD": "Add",
@@ -133,7 +135,8 @@
       "SETTINGS": "Loyalty settings",
       "PRODUCT_FACTORS": "Product factors",
       "LOYALTY_FACTORS": "Loyalty factors",
-      "BANNER": "Banner"
+      "BANNER": "Banner",
+      "TIER_MEMBERS": "Tier members"
     },
     "EXPRESSIONS": {
       "ADD": "Add",
@@ -211,6 +214,105 @@
         "GOAL_REQUIRED": "Your mission must have exactly one goal: order value, order count or SKU-based",
         "GOAL_SINGLE": "Your mission must have only one goal",
         "GOAL_CURRENCY": "You must select a currency for the order value goal"
+      }
+    },
+    "TIERS": {
+      "EMPTY": "No loyalty tiers",
+      "TITLE": "Loyalty tier",
+      "NEW_TITLE": "New loyalty tier",
+      "NAME_PLACEHOLDER": "e.g. Gold",
+      "CODE_PLACEHOLDER": "e.g. Gold",
+      "CLOSE_CONFIRM": "The tier was modified. Close without saving?",
+      "DELETE_CONFIRM": "Delete the selected tier? | Delete {count} tiers?",
+      "LEVEL_HINT": "1 is the lowest tier",
+      "MULTIPLIER_HINT": "Multiplies the loyalty points earned in this tier",
+      "MEMBER_GROUP_HINT": "Customer group put on the holder while in this tier; promotions and price lists can target it",
+      "MANUAL_ONLY_HINT": "A manual-only tier is assigned by hand from Customer tiers; evaluation never assigns it and never takes it away.",
+      "ENTRY_RULES": "Entry rules",
+      "ENTRY_EMPTY": "No rules: every holder qualifies for this tier.",
+      "RETENTION_RULES": "Retention rules",
+      "RETENTION_EMPTY": "No rules: the entry rules are checked at the review date.",
+      "ASSIGNMENTS_EMPTY": "No customer holds a tier in this store yet",
+      "HOLDER_TITLE": "Tier holder",
+      "CURRENT_TIER": "Current tier",
+      "NO_TIER": "No tier",
+      "NEXT_TIER": "Progress to {name}",
+      "RETENTION": "Retention at the review date",
+      "HISTORY": "History",
+      "HISTORY_EMPTY": "No tier changes yet",
+      "LOCKED": "Locked",
+      "LOCKED_ONLY": "Locked only",
+      "IN_GRACE": "Grace period",
+      "AT_RISK": "At risk",
+      "SOURCE_AUTO": "Automatic",
+      "SOURCE_MANUAL": "Manual",
+      "ASSIGN": "Assign tier",
+      "LOCK": "Lock tier",
+      "UNLOCK": "Unlock tier",
+      "LOCK_AFTER_ASSIGN": "Lock the tier so evaluation leaves it alone",
+      "REASON_PLACEHOLDER": "Why this change is made",
+      "FIELDS": {
+        "CODE": "Code",
+        "LEVEL": "Level",
+        "COLOR": "Colour",
+        "ICON_URL": "Icon URL",
+        "MULTIPLIER": "Points multiplier",
+        "MEMBER_GROUP": "Customer group",
+        "MANUAL_ONLY": "Manual only",
+        "HOLDER": "Customer",
+        "ORGANIZATION": "Organization",
+        "CUSTOMER": "Customer",
+        "TIER": "Tier",
+        "ASSIGNED": "Since",
+        "REVIEW_DATE": "Review date",
+        "GRACE_UNTIL": "Grace until",
+        "CHANGE": "Change",
+        "REASON": "Reason",
+        "BY": "By",
+        "METRICS": "Measured"
+      },
+      "RULES": {
+        "OPERATOR": "Holder must meet",
+        "OPERATORS": {
+          "ALL": "All rules",
+          "ANY": "Any rule"
+        },
+        "PERIOD": "Measured over",
+        "PERIODS": {
+          "ROLLINGMONTHS": "Last N months",
+          "CALENDARYEAR": "This calendar year",
+          "SINCEASSIGNED": "Since the tier was reached"
+        },
+        "MONTHS": "Months",
+        "METRIC": "Metric",
+        "AT_LEAST": "At least",
+        "ADD": "Add rule"
+      },
+      "METRICS": {
+        "ORDERTOTAL": "Order total",
+        "ORDERCOUNT": "Orders",
+        "POINTSEARNED": "Points earned"
+      },
+      "CHANGE_TYPES": {
+        "INITIAL": "Reached",
+        "UPGRADE": "Upgrade",
+        "DOWNGRADE": "Downgrade",
+        "RETAINED": "Retained",
+        "GRACESTARTED": "Grace started",
+        "MANUAL": "Assigned by hand",
+        "LOCKED": "Locked",
+        "UNLOCKED": "Unlocked",
+        "": "No change"
+      },
+      "EVALUATION": {
+        "TITLE": "Tier evaluation",
+        "DRY_RUN_TITLE": "Tier evaluation (dry run)",
+        "DRY_RUN": "Dry run",
+        "RUN": "Run evaluation",
+        "RUN_CONFIRM": "Apply tier changes to every customer of this store now?",
+        "EMPTY": "Nothing changes",
+        "SUMMARY": "{total} customers evaluated, {changed} changed.",
+        "DRY_RUN_SUMMARY": "Dry run: {total} customers evaluated, {changed} would change. Nothing was saved."
       }
     }
   }

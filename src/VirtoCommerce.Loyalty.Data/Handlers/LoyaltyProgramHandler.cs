@@ -33,6 +33,7 @@ public class LoyaltyProgramHandler : IEventHandler<OrderChangedEvent>, IEventHan
     private readonly ILoyaltyPointsCalculator _loyaltyPointsCalculator;
     private readonly IMemberService _memberService;
     private readonly Func<UserManager<ApplicationUser>> _userManagerFactory;
+    private readonly ILoyaltyTierEvaluationService _loyaltyTierEvaluationService;
 
     public LoyaltyProgramHandler(
         ILoyaltyLogicService loyaltyLogicService,
@@ -40,7 +41,8 @@ public class LoyaltyProgramHandler : IEventHandler<OrderChangedEvent>, IEventHan
         ICustomerOrderService customerOrderService,
         ILoyaltyPointsCalculator loyaltyPointsCalculator,
         IMemberService memberService,
-        Func<UserManager<ApplicationUser>> userManagerFactory)
+        Func<UserManager<ApplicationUser>> userManagerFactory,
+        ILoyaltyTierEvaluationService loyaltyTierEvaluationService)
     {
         _loyaltyLogicService = loyaltyLogicService;
         _storeService = storeService;
@@ -48,6 +50,7 @@ public class LoyaltyProgramHandler : IEventHandler<OrderChangedEvent>, IEventHan
         _loyaltyPointsCalculator = loyaltyPointsCalculator;
         _memberService = memberService;
         _userManagerFactory = userManagerFactory;
+        _loyaltyTierEvaluationService = loyaltyTierEvaluationService;
     }
 
     public virtual Task Handle(OrderChangedEvent message)
@@ -307,15 +310,24 @@ public class LoyaltyProgramHandler : IEventHandler<OrderChangedEvent>, IEventHan
         loyaltyContext.ContextObjectType = nameof(CustomerOrder);
         loyaltyContext.OrderId = order.Id;
 
+        // Set before evaluation (not only before logging) so that program conditions also see the organization's
+        // customer groups, e.g. a loyalty tier group, when the store calculates loyalty per organization.
+        if (store.IsOrganizationBalanceCalculationMode())
+        {
+            loyaltyContext.OrganizationId = order.OrganizationId;
+        }
+
         var loyaltyReward = await _loyaltyLogicService.EvaluateLoyaltyProgramsAsync(loyaltyContext);
         if (loyaltyReward == null)
         {
             return;
         }
 
-        if (store.IsOrganizationBalanceCalculationMode())
+        // The holder's loyalty tier multiplies the points earned.
+        var multiplier = await _loyaltyTierEvaluationService.GetPointsMultiplierAsync(order.StoreId, order.CustomerId, order.OrganizationId);
+        if (multiplier != 1m)
         {
-            loyaltyContext.OrganizationId = order.OrganizationId;
+            loyaltyReward.Amount *= multiplier;
         }
 
         await _loyaltyLogicService.LogLoyaltyProgramOperationAsync(loyaltyContext, loyaltyReward);

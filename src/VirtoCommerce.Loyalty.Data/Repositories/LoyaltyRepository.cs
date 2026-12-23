@@ -109,4 +109,45 @@ public class LoyaltyRepository(LoyaltyDbContext dbContext, IUnitOfWork unitOfWor
             ? await LoyaltyMissionTransactions.Where(x => x.Id == ids.First()).ToListAsync()
             : await LoyaltyMissionTransactions.Where(x => ids.Contains(x.Id)).ToListAsync();
     }
+
+    public IQueryable<LoyaltyTierEntity> LoyaltyTiers => DbContext.Set<LoyaltyTierEntity>();
+
+    public virtual async Task<IList<LoyaltyTierEntity>> GetLoyaltyTiersByIdsAsync(IList<string> ids, string responseGroup)
+    {
+        if (ids.IsNullOrEmpty())
+        {
+            return [];
+        }
+
+        return await LoyaltyTiers
+            .Include(x => x.LocalizedNames)
+            .Include(x => x.LocalizedDescriptions)
+            .Where(x => ids.Contains(x.Id))
+            .AsSplitQuery()
+            .ToListAsync();
+    }
+
+    public IQueryable<LoyaltyTierAssignmentEntity> LoyaltyTierAssignments => DbContext.Set<LoyaltyTierAssignmentEntity>();
+
+    public virtual async Task<IList<LoyaltyTierAssignmentEntity>> GetLoyaltyTierAssignmentsByIdsAsync(IList<string> ids, string responseGroup)
+    {
+        if (ids.IsNullOrEmpty())
+        {
+            return [];
+        }
+
+        return await LoyaltyTierAssignments.Where(x => ids.Contains(x.Id)).ToListAsync();
+    }
+
+    public IQueryable<LoyaltyTierHistoryEntity> LoyaltyTierHistories => DbContext.Set<LoyaltyTierHistoryEntity>();
+
+    public virtual async Task<IList<LoyaltyTierHistoryEntity>> GetLoyaltyTierHistoriesByIdsAsync(IList<string> ids, string responseGroup)
+    {
+        if (ids.IsNullOrEmpty())
+        {
+            return [];
+        }
+
+        return await LoyaltyTierHistories.Where(x => ids.Contains(x.Id)).ToListAsync();
+    }
 }

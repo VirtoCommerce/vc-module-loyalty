@@ -7,4 +7,13 @@ public class LoyaltyOperationLogObject
     public string OrderId { get; set; }
 
     public string OrderNumber { get; set; }
+
+    public decimal? OrderTotal { get; set; }
+
+    public string OrderCurrency { get; set; }
+
+    /// <summary>
+    /// The mission a "Mission" reward was earned for.
+    /// </summary>
+    public LoyaltyMission Mission { get; set; }
 }

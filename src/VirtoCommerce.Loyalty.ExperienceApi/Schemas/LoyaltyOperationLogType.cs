@@ -2,6 +2,7 @@ using GraphQL.DataLoader;
 using GraphQL.Resolvers;
 using GraphQL.Types;
 using VirtoCommerce.Loyalty.Core.Models;
+using VirtoCommerce.Loyalty.Core.Services;
 using VirtoCommerce.Loyalty.ExperienceApi.Extensions;
 using VirtoCommerce.OrdersModule.Core.Services;
 using VirtoCommerce.Xapi.Core.Helpers;
@@ -12,7 +13,9 @@ public class LoyaltyOperationLogType : ExtendableGraphType<LoyaltyBalanceOperati
 {
     public LoyaltyOperationLogType(
             IDataLoaderContextAccessor dataLoader,
-            ICustomerOrderService customerOrderService
+            ICustomerOrderService customerOrderService,
+            ILoyaltyMissionProgressService missionProgressService,
+            ILoyaltyMissionService missionService
         )
     {
         Name = "LoyaltyOperationLog";
@@ -32,7 +35,9 @@ public class LoyaltyOperationLogType : ExtendableGraphType<LoyaltyBalanceOperati
                 return dataLoader.LoadLoyaltyObject(customerOrderService,
                     loaderKey: "loyalty_object",
                     objectId: context.Source.ObjectId,
-                    objectType: context.Source.ObjectType);
+                    objectType: context.Source.ObjectType,
+                    missionProgressService,
+                    missionService);
             })
         };
         AddField(objectField);

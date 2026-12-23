@@ -19,6 +19,7 @@ using VirtoCommerce.Loyalty.Data.PostgreSql;
 using VirtoCommerce.Loyalty.Data.Provider;
 using VirtoCommerce.Loyalty.Data.Repositories;
 using VirtoCommerce.Loyalty.Data.Services;
+using VirtoCommerce.Loyalty.Data.Services.Tiers;
 using VirtoCommerce.Loyalty.Data.SqlServer;
 using VirtoCommerce.Loyalty.ExperienceApi;
 using VirtoCommerce.Loyalty.ExperienceApi.Authorization;
@@ -109,6 +110,23 @@ public class Module : IModule, IHasConfiguration
         serviceCollection.AddTransient<ILoyaltyMissionTransactionSearchService, LoyaltyMissionTransactionSearchService>();
         serviceCollection.AddTransient<ILoyaltyMissionLogicService, LoyaltyMissionLogicService>();
 
+        serviceCollection.AddTransient<ILoyaltyTierService, LoyaltyTierService>();
+        serviceCollection.AddTransient<ILoyaltyTierSearchService, LoyaltyTierSearchService>();
+        serviceCollection.AddTransient<ILoyaltyTierAssignmentService, LoyaltyTierAssignmentService>();
+        serviceCollection.AddTransient<ILoyaltyTierAssignmentSearchService, LoyaltyTierAssignmentSearchService>();
+        serviceCollection.AddTransient<ILoyaltyTierHistoryService, LoyaltyTierHistoryService>();
+        serviceCollection.AddTransient<ILoyaltyTierHistorySearchService, LoyaltyTierHistorySearchService>();
+        serviceCollection.AddTransient<ILoyaltyTierMetricsService, LoyaltyTierMetricsService>();
+        serviceCollection.AddTransient<ILoyaltyTierSavingsService, LoyaltyTierSavingsService>();
+        serviceCollection.AddTransient<ILoyaltyTierEvaluationService, LoyaltyTierEvaluationService>();
+        serviceCollection.AddTransient<LoyaltyTierHandler>();
+        serviceCollection.AddBackgroundJob<ProcessLoyaltyTiersJob, ProcessLoyaltyTiersJobPayload>(triggerable: false);
+
+        // Daily tier review: upgrades, retention at the review date, grace periods and downgrades.
+        serviceCollection.AddRecurringJob<EvaluateLoyaltyTiersJob, EvaluateLoyaltyTiersJobPayload>(schedule => schedule
+            .WithId("Loyalty.EvaluateTiers")
+            .WithCron("0 2 * * *"));
+
         serviceCollection.AddTransient<LoyaltyProgramHandler>();
         serviceCollection.AddTransient<LoyaltyMissionHandler>();
         serviceCollection.AddBackgroundJob<ProcessLoyaltyOrdersJob, ProcessLoyaltyOrdersJobPayload>(triggerable: false);
@@ -170,6 +188,7 @@ public class Module : IModule, IHasConfiguration
         appBuilder.RegisterEventHandler<OrderChangedEvent, LoyaltyProgramHandler>();
         appBuilder.RegisterEventHandler<UserChangedEvent, LoyaltyProgramHandler>();
         appBuilder.RegisterEventHandler<OrderChangedEvent, LoyaltyMissionHandler>();
+        appBuilder.RegisterEventHandler<OrderChangedEvent, LoyaltyTierHandler>();
 
         // Register payment method
         var paymentMethodsRegistrar = appBuilder.ApplicationServices.GetRequiredService<IPaymentMethodsRegistrar>();

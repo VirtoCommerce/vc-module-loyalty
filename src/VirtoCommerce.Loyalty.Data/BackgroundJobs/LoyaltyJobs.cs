@@ -103,3 +103,43 @@ public class ExpireLoyaltyMissionsJob(ILoyaltyMissionLogicService missionLogicSe
         return missionLogicService.ExpireMissionsAsync();
     }
 }
+
+/// <summary>
+/// Payload of <see cref="ProcessLoyaltyTiersJob"/>: the newly placed orders whose holders may reach a higher tier.
+/// </summary>
+public class ProcessLoyaltyTiersJobPayload
+{
+    public string[] OrderIds { get; set; } = [];
+}
+
+/// <summary>
+/// Upgrades the tier holders of newly placed orders (real-time evaluation: upgrades only), off the request thread.
+/// </summary>
+public class ProcessLoyaltyTiersJob(LoyaltyTierHandler loyaltyTierHandler)
+    : IBackgroundJobHandler<ProcessLoyaltyTiersJobPayload>
+{
+    public virtual Task Execute(ProcessLoyaltyTiersJobPayload payload, IJobExecutionContext context, CancellationToken cancellationToken = default)
+    {
+        // Each holder is serialized by its own distributed lock inside the evaluation service.
+        return loyaltyTierHandler.ProcessOrdersAsync(payload.OrderIds);
+    }
+}
+
+/// <summary>
+/// Payload of <see cref="EvaluateLoyaltyTiersJob"/>. Carries no data: each occurrence reviews every store with tiers enabled.
+/// </summary>
+public class EvaluateLoyaltyTiersJobPayload
+{
+}
+
+/// <summary>
+/// Scheduled tier review: upgrades, retention at the review date, grace periods and downgrades.
+/// </summary>
+public class EvaluateLoyaltyTiersJob(ILoyaltyTierEvaluationService tierEvaluationService)
+    : IBackgroundJobHandler<EvaluateLoyaltyTiersJobPayload>
+{
+    public virtual Task Execute(EvaluateLoyaltyTiersJobPayload payload, IJobExecutionContext context, CancellationToken cancellationToken = default)
+    {
+        return tierEvaluationService.EvaluateAllStoresAsync();
+    }
+}
