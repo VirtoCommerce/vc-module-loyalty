@@ -202,6 +202,18 @@ public static class ModuleConstants
                 IsPublic = true,
             };
 
+            /// <summary>
+            /// What one point is worth in the store currency. 0 = the storefront shows points without their value.
+            /// </summary>
+            public static SettingDescriptor PointValue { get; } = new()
+            {
+                Name = "Loyalty.PointValue",
+                GroupName = "Loyalty|General",
+                ValueType = SettingValueType.Decimal,
+                DefaultValue = 0m,
+                IsPublic = true,
+            };
+
             public static SettingDescriptor MissionsEnable { get; } = new()
             {
                 Name = "Loyalty.Missions.Enable",
@@ -256,6 +268,7 @@ public static class ModuleConstants
                     yield return LoyaltyMode;
                     yield return LoyaltyCurrency;
                     yield return DefaultProductMultiplyFactor;
+                    yield return PointValue;
                     yield return MissionsEnable;
                     yield return LoyaltyBalanceCalculationMode;
                     yield return TiersEnable;
@@ -273,6 +286,7 @@ public static class ModuleConstants
                 yield return General.LoyaltyMode;
                 yield return General.LoyaltyCurrency;
                 yield return General.DefaultProductMultiplyFactor;
+                yield return General.PointValue;
                 yield return General.MissionsEnable;
                 yield return General.LoyaltyBalanceCalculationMode;
                 yield return General.TiersEnable;

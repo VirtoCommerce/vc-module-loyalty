@@ -7,6 +7,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using VirtoCommerce.CoreModule.Core.Currency;
 using VirtoCommerce.Loyalty.Core.Models;
+using VirtoCommerce.Loyalty.Core.Services;
 using VirtoCommerce.OrdersModule.Core.Model;
 using VirtoCommerce.OrdersModule.Core.Services;
 using VirtoCommerce.Platform.Core.Security;
@@ -26,7 +27,9 @@ public static class DataLoaderContextAccessorExtensions
     ICustomerOrderService customerOrderService,
     string loaderKey,
     string objectId,
-    string objectType)
+    string objectType,
+    ILoyaltyMissionProgressService missionProgressService = null,
+    ILoyaltyMissionService missionService = null)
     {
         var loader = dataLoader.GetLoyaltyOrderDataLoader(customerOrderService, loaderKey);
 
@@ -37,6 +40,8 @@ public static class DataLoaderContextAccessorExtensions
             {
                 Type = "Registration",
             })),
+            nameof(LoyaltyMissionProgress) when missionProgressService != null && missionService != null =>
+                dataLoader.GetLoyaltyMissionDataLoader(missionProgressService, missionService, $"{loaderKey}_mission").LoadAsync(objectId),
             nameof(LoyaltyMissionProgress) => new DataLoaderResult<LoyaltyOperationLogObject>(Task.FromResult(new LoyaltyOperationLogObject
             {
                 Type = "Mission",
@@ -62,6 +67,8 @@ public static class DataLoaderContextAccessorExtensions
                     Type = nameof(CustomerOrder),
                     OrderId = order.Id,
                     OrderNumber = order.Number,
+                    OrderTotal = order.Total,
+                    OrderCurrency = order.Currency,
                 });
             }
 
@@ -69,6 +76,30 @@ public static class DataLoaderContextAccessorExtensions
         });
 
         return loader;
+    }
+
+    /// <summary>
+    /// Loads the missions behind mission progress ids. A deleted mission still resolves to a "Mission" object, without its name.
+    /// </summary>
+    public static IDataLoader<string, LoyaltyOperationLogObject> GetLoyaltyMissionDataLoader(
+        this IDataLoaderContextAccessor dataLoader,
+        ILoyaltyMissionProgressService missionProgressService,
+        ILoyaltyMissionService missionService,
+        string loaderKey)
+    {
+        return dataLoader.Context.GetOrAddBatchLoader<string, LoyaltyOperationLogObject>(loaderKey, async ids =>
+        {
+            var progresses = await missionProgressService.GetAsync(ids.ToArray(), clone: false);
+            var missionIds = progresses.Select(x => x.MissionId).Distinct().ToArray();
+            var missions = (await missionService.GetAsync(missionIds, clone: false)).ToDictionary(x => x.Id);
+            var missionIdByProgressId = progresses.ToDictionary(x => x.Id, x => x.MissionId);
+
+            return ids.ToDictionary(id => id, id => new LoyaltyOperationLogObject
+            {
+                Type = "Mission",
+                Mission = missionIdByProgressId.TryGetValue(id, out var missionId) ? missions.GetValueOrDefault(missionId) : null,
+            });
+        });
     }
 
     public static IDataLoaderResult<ExpProduct> LoadProduct(

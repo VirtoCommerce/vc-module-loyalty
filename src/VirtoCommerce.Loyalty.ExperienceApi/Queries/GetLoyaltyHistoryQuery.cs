@@ -17,6 +17,8 @@ public class GetLoyaltyHistoryQuery : SearchQuery<LoyaltyBalanceOperationLogSear
 
     public string OperationType { get; set; }
 
+    public string CultureName { get; set; }
+
     public override IEnumerable<QueryArgument> GetArguments()
     {
         foreach (var argument in base.GetArguments())
@@ -27,6 +29,7 @@ public class GetLoyaltyHistoryQuery : SearchQuery<LoyaltyBalanceOperationLogSear
         yield return Argument<NonNullGraphType<StringGraphType>>(nameof(StoreId));
         yield return Argument<StringGraphType>(nameof(UserId));
         yield return Argument<StringGraphType>(nameof(OperationType));
+        yield return Argument<StringGraphType>(nameof(CultureName));
     }
 
     public override void Map(IResolveFieldContext context)
@@ -36,6 +39,7 @@ public class GetLoyaltyHistoryQuery : SearchQuery<LoyaltyBalanceOperationLogSear
         StoreId = context.GetArgument<string>(nameof(StoreId));
         UserId = context.GetArgument<string>(nameof(UserId)) ?? context.GetCurrentUserId();
         OperationType = context.GetArgument<string>(nameof(OperationType));
+        CultureName = context.GetArgument<string>(nameof(CultureName));
         OrganizationId = context.GetCurrentOrganizationId();
     }
 }

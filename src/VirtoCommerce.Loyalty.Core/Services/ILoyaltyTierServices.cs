@@ -26,6 +26,18 @@ public interface ILoyaltyTierMetricsService
 }
 
 /// <summary>
+/// Measures what the tier prices saved a holder over a window.
+/// </summary>
+public interface ILoyaltyTierSavingsService
+{
+    /// <summary>
+    /// The difference between the list price and the price list's price on the holder's order lines, promotions excluded.
+    /// Counts orders placed in <paramref name="currencyCode"/> only.
+    /// </summary>
+    Task<decimal> GetSavingsAsync(LoyaltyTierHolder holder, System.DateTime start, System.DateTime end, string currencyCode);
+}
+
+/// <summary>
 /// Evaluates, assigns and reports loyalty tiers.
 /// </summary>
 public interface ILoyaltyTierEvaluationService

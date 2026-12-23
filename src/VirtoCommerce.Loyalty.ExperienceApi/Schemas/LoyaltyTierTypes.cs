@@ -1,6 +1,14 @@
+using System;
+using System.Threading.Tasks;
+using GraphQL;
 using GraphQL.Types;
+using Microsoft.Extensions.DependencyInjection;
 using VirtoCommerce.CoreModule.Core.Currency;
+using VirtoCommerce.Loyalty.Core;
 using VirtoCommerce.Loyalty.Core.Models.Tiers;
+using VirtoCommerce.Loyalty.Core.Services;
+using VirtoCommerce.Platform.Core.Common;
+using VirtoCommerce.StoreModule.Core.Services;
 using VirtoCommerce.Xapi.Core.Extensions;
 using VirtoCommerce.Xapi.Core.Schemas;
 
@@ -34,6 +42,27 @@ public class LoyaltyTierType : ExtendableGraphType<LoyaltyTier>
         Field(x => x.IconUrl, nullable: true).Description("The icon URL.");
         Field(x => x.PointsMultiplier).Description("The multiplier applied to loyalty points earned in this tier.");
         Field(x => x.IsManualOnly).Description("The tier is assigned by hand only.");
+        Field<ListGraphType<LoyaltyTierRuleType>>("entryRules")
+            .Description("What must be reached to enter the tier; empty when nothing is required.")
+            .Resolve(context => context.Source.EntryRules?.Rules);
+        Field<StringGraphType>("entryRulesOperator")
+            .Description("All: every entry rule must be met. Any: one is enough.")
+            .Resolve(context => context.Source.EntryRules?.Operator);
+        Field<IntGraphType>("entryPeriodMonths")
+            .Description("Length of the rolling window the entry rules are measured over; null for other kinds of period.")
+            .Resolve(context => context.Source.EntryRules?.Period is { Type: ModuleConstants.LoyaltyTiers.PeriodTypes.RollingMonths } period ? period.Months : null);
+    }
+}
+
+public class LoyaltyTierRuleType : ExtendableGraphType<LoyaltyTierRule>
+{
+    public LoyaltyTierRuleType()
+    {
+        Name = "LoyaltyTierRule";
+        Description = "A requirement of a tier.";
+
+        Field(x => x.Metric).Description("OrderTotal, OrderCount or PointsEarned.");
+        Field(x => x.Value).Description("The minimum value the metric must reach.");
     }
 }
 
@@ -55,6 +84,8 @@ public class LoyaltyTierRuleProgressType : ExtendableGraphType<LoyaltyTierRulePr
 
 public class LoyaltyTierStatusType : ExtendableGraphType<LoyaltyTierStatus>
 {
+    private const int SavingsPeriodMonths = 12;
+
     public LoyaltyTierStatusType()
     {
         Name = "LoyaltyTierStatus";
@@ -78,6 +109,30 @@ public class LoyaltyTierStatusType : ExtendableGraphType<LoyaltyTierStatus>
         Field<ListGraphType<LoyaltyTierType>>("tiers")
             .Description("All active tiers of the store, lowest first.")
             .Resolve(context => context.Source.Tiers);
+        // Reads the orders of a year, so it runs only when the field is requested.
+        Field<MoneyType>("savedTotal")
+            .Description("What the tier prices saved in the last 12 months, in the store currency; promotions are not counted.")
+            .ResolveAsync(ResolveSavedTotalAsync);
+    }
+
+    private static async Task<object> ResolveSavedTotalAsync(IResolveFieldContext<LoyaltyTierStatus> context)
+    {
+        var status = context.Source;
+        var store = await context.RequestServices.GetRequiredService<IStoreService>().GetNoCloneAsync(status.StoreId);
+        if (string.IsNullOrEmpty(store?.DefaultCurrency))
+        {
+            return null;
+        }
+
+        var currencies = await context.RequestServices.GetRequiredService<ICurrencyService>().GetAllCurrenciesAsync();
+        context.SetCurrencies(currencies, context.GetArgumentOrValue<string>("cultureName"));
+
+        var holder = new LoyaltyTierHolder { StoreId = status.StoreId, HolderType = status.HolderType, HolderId = status.HolderId };
+        var now = DateTime.UtcNow;
+        var amount = await context.RequestServices.GetRequiredService<ILoyaltyTierSavingsService>()
+            .GetSavingsAsync(holder, now.AddMonths(-SavingsPeriodMonths), now, store.DefaultCurrency);
+
+        return new Money(amount, context.GetCurrencyByCode(store.DefaultCurrency));
     }
 }
 

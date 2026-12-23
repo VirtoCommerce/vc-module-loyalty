@@ -117,6 +117,7 @@ public class Module : IModule, IHasConfiguration
         serviceCollection.AddTransient<ILoyaltyTierHistoryService, LoyaltyTierHistoryService>();
         serviceCollection.AddTransient<ILoyaltyTierHistorySearchService, LoyaltyTierHistorySearchService>();
         serviceCollection.AddTransient<ILoyaltyTierMetricsService, LoyaltyTierMetricsService>();
+        serviceCollection.AddTransient<ILoyaltyTierSavingsService, LoyaltyTierSavingsService>();
         serviceCollection.AddTransient<ILoyaltyTierEvaluationService, LoyaltyTierEvaluationService>();
         serviceCollection.AddTransient<LoyaltyTierHandler>();
         serviceCollection.AddBackgroundJob<ProcessLoyaltyTiersJob, ProcessLoyaltyTiersJobPayload>(triggerable: false);

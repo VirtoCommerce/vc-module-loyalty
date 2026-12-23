@@ -253,6 +253,10 @@
         "title": "Default product multiply factor",
         "description": "Default multiplier applied to a product price when calculating loyalty points if no per-product factor is configured"
       },
+      "PointValue": {
+        "title": "Point value",
+        "description": "What one loyalty point is worth in the store currency, shown next to points on the storefront. 0 hides the value"
+      },
       "Missions": {
         "Enable": {
           "title": "Loyalty missions",
